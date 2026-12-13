@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 
@@ -31,29 +32,45 @@ class StartActivity : Activity() {
     }
 
     private fun openSystemUpdateSettings() {
-        val intent = Intent(ACTION_SYSTEM_UPDATE_SETTINGS)
-        try {
-            intent.component = findSystemUpdateActivity(intent) ?: run {
-                showOpenFailure()
-                return
-            }
+        if (tryOpenSettings(ACTION_SYSTEM_UPDATE_SETTINGS)) return
+
+        val message = if (tryOpenSettings(Settings.ACTION_DEVICE_INFO_SETTINGS)) {
+            R.string.device_info_opened
+        } else {
+            R.string.system_update_open_failed
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun tryOpenSettings(action: String): Boolean {
+        val intent = Intent(action)
+        return try {
+            intent.component = findSettingsActivity(intent) ?: return false
             startActivity(intent)
+            true
         } catch (e: ActivityNotFoundException) {
-            Log.e(TAG, "System update activity not found", e)
-            showOpenFailure()
+            Log.e(TAG, "Activity not found for $action", e)
+            false
         } catch (e: SecurityException) {
-            Log.e(TAG, "Not allowed to start the system update activity", e)
-            showOpenFailure()
+            Log.e(TAG, "Not allowed to start $action", e)
+            false
         }
     }
 
-    private fun findSystemUpdateActivity(intent: Intent): ComponentName? {
+    private fun findSettingsActivity(intent: Intent): ComponentName? {
+        val deviceInfo = intent.action == Settings.ACTION_DEVICE_INFO_SETTINGS
         val resolveInfos = packageManager.queryIntentActivities(
             intent,
-            PackageManager.MATCH_SYSTEM_ONLY,
+            PackageManager.MATCH_SYSTEM_ONLY or (if (deviceInfo) PackageManager.MATCH_DEFAULT_ONLY else 0),
         )
+        if (deviceInfo) {
+            val info = resolveInfos.firstOrNull { it.activityInfo?.exported == true }?.activityInfo
+                ?: return null
+            return ComponentName(info.packageName, info.name)
+        }
         val candidates = resolveInfos.mapNotNull { resolveInfo ->
             val activityInfo = resolveInfo.activityInfo ?: return@mapNotNull null
+            if (!activityInfo.exported) return@mapNotNull null
             SystemUpdateActivityCandidate(
                 packageName = activityInfo.packageName,
                 className = activityInfo.name,
@@ -62,10 +79,6 @@ class StartActivity : Activity() {
         }
         val selected = selectSystemUpdateActivity(candidates) ?: return null
         return ComponentName(selected.packageName, selected.className)
-    }
-
-    private fun showOpenFailure() {
-        Toast.makeText(this, R.string.system_update_open_failed, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
@@ -85,3 +98,4 @@ internal fun selectSystemUpdateActivity(
 ): SystemUpdateActivityCandidate? = candidates
     .filter { it.priority > 0 }
     .maxByOrNull { it.priority }
+    ?: candidates.singleOrNull { it.priority == 0 }

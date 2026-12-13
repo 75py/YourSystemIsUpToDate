@@ -1,0 +1,12 @@
+<ja-JP>
+・一部の端末でシステムアップデート画面を開けるよう、起動先の選び方を改善しました。
+・アプリアイコンやAndroidバージョンウィジェットから更新画面を直接開けない場合は、代わりに端末情報を開きます（対応端末のみ）。
+・動作環境をAndroid 12以降に変更しました。Android 11以前では、インストール済みの1.3.0を引き続き利用できます。
+・アプリの内部処理を最適化しました。
+</ja-JP>
+<en-US>
+• Improved how the app finds the system update screen on some devices.
+• If the app icon or Android version widget can’t open the update screen directly, the app opens device info instead, where available.
+• This version requires Android 12 or later. On Android 11 or earlier, you can keep using version 1.3.0 if it’s already installed.
+• Optimized the app’s internal code.
+</en-US>

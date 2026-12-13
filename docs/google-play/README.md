@@ -35,16 +35,15 @@ codes for language directories and the numeric prefix as the upload order.
    device using the [release checks](../../README.md#development-and-verification).
    Emulators don't have the Google Play system update screen.
 
-### 1.4.0 notes
+### 1.4.1 notes
 
-- 1.4.0 raises `minSdk` to 31. Devices on Android 10–11 don't receive it and keep
-  their installed 1.3.0. Play Console warns that the release drops support for
-  some devices; this is expected.
-- To keep new installs possible on Android 10–11, retain the 1.3.0 bundle
-  (version code 6) in the 1.4.0 production release. Without it, Play shows the
-  app as incompatible on those devices.
-- `listing.md` drops the “Android 10 and later” qualifiers. The old wording is
-  still true on Android 12, so updating the store listing is optional.
+- Use `release-notes/1.4.1.txt` for the update from 1.3.0 (6) to 1.4.1 (8).
+  Version 1.4.0 (7) was prepared but did not ship to production.
+- The minimum Android version moves from 5 to 12. To keep new installs possible
+  on Android 5–11, retain the 1.3.0 bundle in the production release.
+- Verify the OS update shortcut and the Android widget. When the update screen
+  is unavailable, check for device info and an explanation, or an error if
+  neither screen opens. The Google Play shortcut should never open device info.
 
 ## Store listing notes
 

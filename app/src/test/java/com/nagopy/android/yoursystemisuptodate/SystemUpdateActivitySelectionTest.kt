@@ -6,19 +6,32 @@ import org.junit.Test
 
 class SystemUpdateActivitySelectionTest {
     @Test
-    fun selectSystemUpdateActivity_ignoresNonPositivePriorities() {
+    fun usesOnlyZeroPriorityCandidateWhenNoPositiveExists() {
         val candidates = listOf(
             candidate("negative", -1),
             candidate("default", 0),
         )
 
-        assertNull(selectSystemUpdateActivity(candidates))
+        assertEquals("default", selectSystemUpdateActivity(candidates)?.className)
+        assertEquals("default", selectSystemUpdateActivity(listOf(candidate("default", 0)))?.className)
+    }
+
+    @Test
+    fun avoidsAmbiguousZeroPriorityActivities() {
+        assertNull(selectSystemUpdateActivity(listOf(candidate("a", 0), candidate("b", 0))))
+    }
+
+    @Test
+    fun rejectsNegativeOrMissingActivities() {
+        assertNull(selectSystemUpdateActivity(listOf(candidate("negative", -1))))
+        assertNull(selectSystemUpdateActivity(emptyList()))
     }
 
     @Test
     fun selectSystemUpdateActivity_returnsHighestPositivePriority() {
         val candidates = listOf(
             candidate("lower", 1),
+            candidate("default", 0),
             candidate("highest", 10),
             candidate("middle", 5),
         )
