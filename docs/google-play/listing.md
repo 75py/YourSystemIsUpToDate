@@ -25,6 +25,7 @@ Androidバージョンを表示し、OSとGoogle Playのシステム更新画面
 
 システムアップデートへのショートカット
 ・アプリアイコンをタップすると、端末のシステムアップデート設定を開きます。
+・バージョン1.4.1以降では、アイコンやAndroidバージョンウィジェットから更新画面を開けない場合、対応端末では代わりに端末情報を開きます。
 ・アプリアイコンを長押しして「Play更新」を選ぶと、Google Playシステム更新画面を開けます。
 ・対応するホームアプリでは、「Play更新」を長押ししてホーム画面にドラッグすると、専用のショートカットとして配置できます。
 
@@ -69,6 +70,7 @@ Quick access to system update settings, with home screen widgets for your Androi
 
 Update shortcuts
 • Tap the app icon to open your device's system update settings.
+• In version 1.4.1 and later, if the icon or Android version widget can’t open update settings, the app opens device info instead where available.
 • Long-press the app icon and choose “Play update” to open Google Play system update settings.
 • On supported launchers, long-press “Play update” and drag it to your home screen to keep it as a separate shortcut.
 

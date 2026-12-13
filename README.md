@@ -17,6 +17,10 @@ This app was originally named **YourSystemIsUpToDate**. We decided to rename it 
 
 Requires Android 12 or later.
 
+If the app icon or Android version widget cannot open system update settings,
+the app tries to open device info and explains why. If neither screen is
+available, it shows an error. Google Play update shortcuts are unaffected.
+
 ## Google Play system update
 
 The app keeps its single launcher icon, which opens OS update settings as before.
