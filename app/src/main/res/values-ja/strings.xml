@@ -1,4 +1,5 @@
 <resources>
+    <string name="device_info_opened">更新画面を開けないため、端末情報を開きました。</string>
     <string name="app_name">システムアップデートへのショートカット</string>
     <string name="shortcut_label">システムアップデートへのショートカット</string>
     <string name="system_update_open_failed">システムアップデート画面を開けませんでした。</string>
