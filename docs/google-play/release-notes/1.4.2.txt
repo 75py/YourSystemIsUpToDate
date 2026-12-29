@@ -1,8 +1,8 @@
 <ja-JP>
-・アプリアイコンの長押しメニューに、プライバシーポリシーへのリンクを追加しました。
+・プライバシーポリシーへのリンクを、アプリアイコンの長押しメニューと、端末のアプリ情報から開くアプリ設定に追加しました。
 ・カリフォルニア州の法律に対応するため、起動時にGoogle Playへ年齢範囲を問い合わせるようにしました。結果は保存も利用もしません。
 </ja-JP>
 <en-US>
-• Added a link to the privacy policy in the menu shown when you long-press the app icon.
+• Added a link to the privacy policy. Long-press the app icon, or open the app’s settings from the App info screen.
 • The app now asks Google Play for an age range at launch, as California law requires. The answer is not stored or used.
 </en-US>

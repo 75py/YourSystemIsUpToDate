@@ -86,8 +86,9 @@ https://play.google.com/store/apps/details?id=com.nagopy.android.yoursystemisupt
 This app asks Google Play for the user's age range at launch, because California's
 [Digital Age Assurance Act](https://california.public.law/codes/civil_code_section_1798.501)
 requires every app developer to do so from January 1, 2027. The app behaves the same for all ages:
-the answer is discarded, and is never stored or sent. Where Google Play does not report mandatory
-sharing, nothing beyond that check is requested, and any failure is ignored.
+the answer is discarded, and is never stored or sent. This app closes right after it opens the
+update screen, so Android may end the process before the answer arrives. Where Google Play does not
+report mandatory sharing, nothing beyond that check is requested, and any failure is ignored.
 
 - **Where:** `AgeSignal.kt`, called once from `StartActivity.kt`, and the
   `com.google.android.play:age-signals` dependency. Nothing else depends on them.
@@ -95,8 +96,8 @@ sharing, nothing beyond that check is requested, and any failure is ignored.
   [regions](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections)
   and the [library release notes](https://developer.android.com/google/play/age-signals/release-notes).
   Last reviewed: 2026-12-29 (library 0.0.6).
-- **Remove:** if the law no longer applies, delete `AgeSignal.kt`, its call, the dependency, and
-  this section.
+- **Remove:** if the law no longer applies, delete `AgeSignal.kt`, `AgeSignalTest.kt`, the call, the
+  dependency, and this section.
 
 ## License
 

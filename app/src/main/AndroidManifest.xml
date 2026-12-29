@@ -37,6 +37,19 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Opened from "App settings" in the system's app info screen. The privacy policy must be
+             reachable inside the app, and not every launcher shows the shortcuts. -->
+        <activity
+            android:name=".AboutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.About">
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".AndroidVersionWidgetProvider"
             android:exported="false"

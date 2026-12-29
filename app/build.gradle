@@ -23,10 +23,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     namespace = "com.nagopy.android.yoursystemisuptodate"
 }
 
 dependencies {
     implementation 'com.google.android.play:age-signals:0.0.6'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.15.1'
 }
