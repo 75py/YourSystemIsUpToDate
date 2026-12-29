@@ -97,7 +97,8 @@ report mandatory sharing, nothing beyond that check is requested, and any failur
   and the [library release notes](https://developer.android.com/google/play/age-signals/release-notes).
   Last reviewed: 2026-12-29 (library 0.0.6).
 - **Remove:** if the law no longer applies, delete `AgeSignal.kt`, `AgeSignalTest.kt`, the call, the
-  dependency, and this section.
+  dependency, and this section. If no other test uses Robolectric, also delete its dependency and
+  `testOptions` in `app/build.gradle`, and `app/src/test/resources/robolectric.properties`.
 
 ## License
 
