@@ -9,8 +9,8 @@ android {
         applicationId = "com.nagopy.android.yoursystemisuptodate"
         minSdk = 31
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.4.1"
+        versionCode = 9
+        versionName = "1.4.2"
     }
     buildTypes {
         release {
@@ -27,5 +27,6 @@ android {
 }
 
 dependencies {
+    implementation 'com.google.android.play:age-signals:0.0.6'
     testImplementation 'junit:junit:4.13.2'
 }

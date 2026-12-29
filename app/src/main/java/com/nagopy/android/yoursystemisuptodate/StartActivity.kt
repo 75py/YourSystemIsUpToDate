@@ -28,6 +28,7 @@ class StartActivity : Activity() {
         } catch (e: RuntimeException) {
             Log.e(TAG, "Failed to refresh the widgets", e)
         }
+        requestAgeSignal(this)
         finish()
     }
 
