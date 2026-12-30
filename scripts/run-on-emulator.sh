@@ -12,7 +12,8 @@ mkdir -p "$ANDROID_AVD_HOME"
 
 yes | "$tools/sdkmanager" --install "$image" emulator platform-tools > /dev/null || true
 echo no | "$tools/avdmanager" create avd --force --name acceptance --package "$image" --device pixel_7
-"$ANDROID_HOME/emulator/emulator" -avd acceptance -memory 4096 -cores 4 -no-window -no-audio \
+# GLDirectMem: without it the display service of this image crashes over and over.
+"$ANDROID_HOME/emulator/emulator" -feature GLDirectMem -avd acceptance -memory 4096 -cores 4 -no-window -no-audio \
   -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
 trap '"$adb" emu kill > /dev/null 2>&1 || true' EXIT
 
