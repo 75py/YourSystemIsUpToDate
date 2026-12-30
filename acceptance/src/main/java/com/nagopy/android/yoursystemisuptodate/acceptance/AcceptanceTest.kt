@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -82,7 +83,7 @@ class AcceptanceTest {
     fun longPressOpensPrivacyPolicy() {
         catchLinks()
         openMenu()
-        find(By.text("Privacy policy")).click()
+        tap(By.text("Privacy policy"))
         assertOpensAddress(PRIVACY_POLICY)
         screenshot("privacy-policy")
     }
@@ -98,11 +99,11 @@ class AcceptanceTest {
             Until.hasObject(By.text("Additional settings in the app")),
         )
         screenshot("app-info")
-        find(By.text("Additional settings in the app")).click()
+        tap(By.text("Additional settings in the app"))
         find(By.pkg(APP).text("Privacy policy"))
         screenshot("privacy-link")
         catchLinks()
-        find(By.pkg(APP).text(PRIVACY_POLICY)).click()
+        tap(By.pkg(APP).text(PRIVACY_POLICY))
         assertOpensAddress(PRIVACY_POLICY)
         screenshot("privacy-policy")
     }
@@ -110,7 +111,7 @@ class AcceptanceTest {
     @Test
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
-        find(By.descContains("Opens system update settings")).click()
+        tap(By.descContains("Opens system update settings"))
         assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
         screenshot("widget-tapped")
     }
@@ -143,11 +144,11 @@ class AcceptanceTest {
 
     private fun placeWidget(name: String) {
         appIcon().longClick()
-        find(By.text("Widgets")).click()
+        tap(By.text("Widgets"))
         val label = By.text(name)
-        find(label).click()
+        tap(label)
         screenshot("picker")
-        find(By.text("Add")).click()
+        tap(By.text("Add"))
         device.pressHome()
         device.waitForIdle()
         screenshot("placed")
@@ -160,6 +161,18 @@ class AcceptanceTest {
 
     private fun assertOpensAddress(address: String) {
         find(By.pkg(instrumentation.context.packageName).text(address))
+    }
+
+    /** Finds it again when the screen was redrawn between finding and tapping. */
+    private fun tap(selector: BySelector) {
+        repeat(3) {
+            try {
+                return find(selector).click()
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        find(selector).click()
     }
 
     private fun find(selector: BySelector): UiObject2 {
