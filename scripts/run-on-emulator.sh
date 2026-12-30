@@ -3,7 +3,8 @@
 # Usage: run-on-emulator.sh <command...>   (needs ANDROID_HOME and KVM)
 set -euo pipefail
 
-image="system-images;android-36.1;google_apis_playstore;x86_64"
+# The display service of the 36.1 and 37 images crashes over and over with a software GPU.
+image="system-images;android-36;google_apis_playstore;x86_64"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 adb="$ANDROID_HOME/platform-tools/adb"
 # avdmanager and the emulator do not agree on the default place.
@@ -12,8 +13,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 
 yes | "$tools/sdkmanager" --install "$image" emulator platform-tools > /dev/null || true
 echo no | "$tools/avdmanager" create avd --force --name acceptance --package "$image" --device pixel_7
-# Without DMA: with it, the display service of this image crashes over and over.
-"$ANDROID_HOME/emulator/emulator" -feature -GLDMA,-GLDMA2,-GLDirectMem -avd acceptance -memory 4096 -cores 4 -no-window -no-audio \
+"$ANDROID_HOME/emulator/emulator" -avd acceptance -memory 4096 -cores 4 -no-window -no-audio \
   -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
 trap '"$adb" emu kill > /dev/null 2>&1 || true' EXIT
 
