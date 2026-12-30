@@ -1,2 +1,2 @@
 • Added a link to the privacy policy. Long-press the app icon, or open the app’s settings from the App info screen.
-• The app now asks Google Play for an age range at launch, as California law requires. The answer is not stored or used.
+• Only where the law requires it, such as California, the app now asks Google Play for an age range. The answer is not stored or used.
