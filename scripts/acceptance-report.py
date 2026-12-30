@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 
 module, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 before = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
-SMALL = 0.01  # A change of less than this share of the screen is listed as a small one.
+SMALL = 0.003  # A change of less than this share of the screen is listed as a small one.
 
 outputs = module / "build" / "outputs"
 expected = collections.Counter(
@@ -118,6 +118,8 @@ def differences():
     new = {name: report / name for names in shots.values() for name in names}
     for name in sorted(old.keys() | new.keys()):
         if name not in new or name not in old:
+            if name in old:
+                shutil.copy(old[name], report / f"before-{name}")
             found.append((name, 1.0, "なくなった画面" if name not in new else "新しい画面"))
             continue
         if old[name].read_bytes() == new[name].read_bytes():
@@ -159,7 +161,7 @@ else:
         for title, some in (
             ("大きな違い", [f for f in found if not f[2] and f[1] >= SMALL]),
             ("新しい画面、なくなった画面", [f for f in found if f[2]]),
-            ("小さな違い(画面の1%未満)", [f for f in found if not f[2] and f[1] < SMALL]),
+            ("小さな違い(画面の0.3%未満)", [f for f in found if not f[2] and f[1] < SMALL]),
         ):
             if not some:
                 continue

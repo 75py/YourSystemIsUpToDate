@@ -39,5 +39,5 @@
 
 | 番号 | 操作 | こうなるべき | 確認 | 試験と画面 |
 | --- | --- | --- | --- | --- |
-| 14 | 折りたたみ端末を開く | ウィジェットが消えずに表示される | 自動 | `widgetStaysWhenTheDeviceChanges` 01 |
-| 15 | 端末の言語を日本語に変える | ウィジェットの表示が日本語になり、タップするとシステム更新の画面が開く | 自動 | `widgetStaysWhenTheDeviceChanges` 02 03 |
+| 14 | 折りたたみ端末を開く | ウィジェットが消えずに表示される | 自動 | `widgetStaysWhenTheDeviceChanges` 02 |
+| 15 | 端末の言語を日本語に変える | ウィジェットの表示が日本語になり、タップするとシステム更新の画面が開く | 自動 | `widgetStaysWhenTheDeviceChanges` 03 04 |
