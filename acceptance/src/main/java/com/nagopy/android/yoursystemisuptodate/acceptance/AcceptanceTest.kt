@@ -164,10 +164,16 @@ class AcceptanceTest {
 
     /** The app's icon in the launcher's app list. */
     private fun appIcon(): UiObject2 {
-        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
         val icon = By.text("System Update Shortcut").clickable(true)
-        if (!device.wait(Until.hasObject(icon), SHORT)) {
+        // Right after it was cleared, the launcher may ignore the first swipe.
+        repeat(3) {
+            device.pressHome()
+            find(By.text("Phone"))
+            device.waitForIdle()
+            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
+            if (device.wait(Until.hasObject(icon), SHORT)) return find(icon)
             device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.hasObject(icon))
+            if (device.hasObject(icon)) return find(icon)
         }
         return find(icon)
     }
