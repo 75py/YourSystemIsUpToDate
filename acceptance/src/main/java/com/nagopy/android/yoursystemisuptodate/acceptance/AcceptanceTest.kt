@@ -1,0 +1,246 @@
+package com.nagopy.android.yoursystemisuptodate.acceptance
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.File
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestName
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+
+/** One test per thing a person can do with the app. Every step leaves a screenshot. */
+@RunWith(AndroidJUnit4::class)
+class AcceptanceTest {
+    @get:Rule
+    val testName = TestName()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private var shots = 0
+
+    /** On a failure, keep what was on the screen and what the app logged. */
+    @get:Rule
+    val evidence = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            // Without a screenshot, the rest still says what went wrong.
+            runCatching { screenshot("failed") }
+            device.dumpWindowHierarchy(output("screen.xml"))
+            output("log.txt").writeText(
+                device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime") +
+                    device.executeShellCommand("dumpsys activity activities").lines().filter { "ResumedActivity" in it }.joinToString("\n", "\n") +
+                    device.executeShellCommand("dumpsys package com.android.vending").lines()
+                        .filter { "MODULE_UPDATE" in it || "versionName" in it }.joinToString("\n", "\n") +
+                    device.executeShellCommand("cmd package query-activities -a android.settings.MODULE_UPDATE_SETTINGS"),
+            )
+        }
+    }
+
+    @Before
+    fun goHome() {
+        device.wakeUp()
+        device.executeShellCommand("logcat -c")
+        device.pressHome()
+        device.waitForIdle()
+        // Twice: the first one may only close a menu or the app list.
+        repeat(2) {
+            device.pressHome()
+            device.waitForIdle()
+        }
+    }
+
+    @Test
+    fun iconOpensSystemUpdate() {
+        appIcon().click()
+        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
+        screenshot("system-update")
+    }
+
+    @Test
+    fun longPressOffersPlayUpdateAndPrivacyPolicy() {
+        openMenu()
+        find(By.text("Play update"))
+        screenshot("menu")
+        assertOpensPlayUpdate(By.text("Play update"))
+    }
+
+    @Test
+    fun longPressOpensPrivacyPolicy() {
+        catchLinks()
+        openMenu()
+        tap(By.text("Privacy policy"))
+        assertOpensAddress(PRIVACY_POLICY)
+        screenshot("privacy-policy")
+    }
+
+    @Test
+    fun appInfoLeadsToPrivacyPolicy() {
+        instrumentation.context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$APP"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        find(By.pkg(SETTINGS).scrollable(true)).scrollUntil(
+            Direction.DOWN,
+            Until.hasObject(By.text("Additional settings in the app")),
+        )
+        screenshot("app-info")
+        tap(By.text("Additional settings in the app"))
+        find(By.pkg(APP).text("Privacy policy"))
+        screenshot("privacy-link")
+        catchLinks()
+        tap(By.pkg(APP).text(PRIVACY_POLICY))
+        assertOpensAddress(PRIVACY_POLICY)
+        screenshot("privacy-policy")
+    }
+
+    @Test
+    fun androidVersionWidgetOpensSystemUpdate() {
+        placeWidget("Android version")
+        tap(By.descContains("Opens system update settings"))
+        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
+        screenshot("widget-tapped")
+    }
+
+    @Test
+    fun googlePlayWidgetOpensPlayUpdate() {
+        placeWidget("Google Play update")
+        assertOpensPlayUpdate(By.descContains("Opens Google Play system update settings"))
+    }
+
+    private fun openMenu() {
+        appIcon().longClick()
+        if (!device.wait(Until.hasObject(By.text("Privacy policy")), SHORT)) {
+            // Right after the installation, the launcher may not have loaded the shortcuts yet.
+            goHome()
+            appIcon().longClick()
+        }
+        find(By.text("Privacy policy"))
+    }
+
+    /** The app's icon in the launcher's app list. */
+    private fun appIcon(): UiObject2 {
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
+        val icon = By.text("System Update Shortcut").clickable(true)
+        if (!device.wait(Until.hasObject(icon), SHORT)) {
+            device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.hasObject(icon))
+        }
+        return find(icon)
+    }
+
+    private fun placeWidget(name: String) {
+        appIcon().longClick()
+        tap(By.text("Widgets"))
+        val label = By.text(name)
+        tap(label)
+        screenshot("picker")
+        tap(By.text("Add"))
+        device.pressHome()
+        device.waitForIdle()
+        screenshot("placed")
+        // The launcher shows a frame for resizing a little later. The first tap would only close it.
+        device.pressHome()
+        device.waitForIdle()
+    }
+
+    /** Makes [LinkActivity] the browser. Call it before tapping a link. */
+    private fun catchLinks() = device.executeShellCommand(
+        "cmd role add-role-holder android.app.role.BROWSER ${instrumentation.context.packageName}",
+    )
+
+    private fun assertOpensAddress(address: String) {
+        find(By.pkg(instrumentation.context.packageName).text(address))
+    }
+
+    /** Finds it again when the screen was redrawn between finding and tapping. */
+    private fun tap(selector: BySelector) {
+        repeat(3) {
+            try {
+                return find(selector).click()
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        find(selector).click()
+    }
+
+    private fun find(selector: BySelector): UiObject2 {
+        val found = device.wait(Until.findObject(selector), TIMEOUT)
+        assertNotNull("Not on the screen: $selector", found)
+        return found
+    }
+
+    /** The screen must open and stay: a screen that closes at once is a failure for the person. */
+    private fun assertOpens(screen: BySelector) {
+        find(screen)
+        Thread.sleep(SHORT)
+        assertTrue("The screen closed again: $screen", device.hasObject(screen))
+    }
+
+    /**
+     * The Play Store in the emulator image does not offer its update screen. There, the app must
+     * say so instead of doing nothing or crashing. Where the screen exists, it must open.
+     */
+    private fun assertOpensPlayUpdate(button: BySelector) {
+        val available = PLAY_UPDATE_ACTIONS.any {
+            instrumentation.context.packageManager.resolveActivity(
+                Intent(it).setPackage(PLAY_STORE),
+                PackageManager.MATCH_DEFAULT_ONLY,
+            ) != null
+        }
+        if (available) {
+            tap(button)
+            assertOpens(By.pkg(PLAY_STORE).textContains("system update"))
+            screenshot("play-update")
+        } else {
+            instrumentation.uiAutomation.executeAndWaitForEvent(
+                { tap(button) },
+                { event -> event.text.any { "Unable to open Google Play system update" in it } },
+                TIMEOUT,
+            )
+            screenshot("no-play-update-screen-here")
+        }
+    }
+
+    private fun screenshot(step: String) {
+        device.waitForIdle()
+        Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
+        val file = output("%02d-%s.png".format(++shots, step))
+        assertTrue("No screenshot: $step", device.takeScreenshot(file, 0.5f, 90) && file.length() > 0)
+    }
+
+    /** Gradle copies this directory to acceptance/build/outputs. */
+    private fun output(name: String): File {
+        @Suppress("DEPRECATION")
+        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        dir.mkdirs()
+        return File(dir, "${testName.methodName}-$name")
+    }
+
+    private companion object {
+        const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
+        const val APP = "com.nagopy.android.yoursystemisuptodate"
+        const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
+        const val PLAY_STORE = "com.android.vending"
+        val PLAY_UPDATE_ACTIONS =
+            listOf("android.settings.MODULE_UPDATE_VERSIONS", "android.settings.MODULE_UPDATE_SETTINGS")
+        const val SETTINGS = "com.android.settings"
+        const val SETTLE = 1_500L
+        const val SHORT = 3_000L
+        const val TIMEOUT = 20_000L
+    }
+}
