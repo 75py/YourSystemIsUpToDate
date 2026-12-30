@@ -1,0 +1,34 @@
+# What changes by itself between two runs. The comparison with the screenshots of main ignores it.
+# <screenshot> <left> <top> <right> <bottom>, in points of the picture. "*" stands for any text, and
+# a negative number counts from the right or bottom edge.
+#
+# Icons of the status bar, and the line at the bottom that belongs to Android.
+* -130 24 9999 48
+* 0 -18 9999 9999
+# Home screen: the date, and the apps that the home app suggests.
+androidVersionWidgetOpensSystemUpdate-02 40 140 400 200
+androidVersionWidgetOpensSystemUpdate-02 0 745 9999 9999
+googlePlayWidgetOpensPlayUpdate-02 40 140 400 200
+googlePlayWidgetOpensPlayUpdate-02 0 745 9999 9999
+googlePlayWidgetOpensPlayUpdate-03 40 140 400 200
+googlePlayWidgetOpensPlayUpdate-03 0 700 9999 1020
+largerWidgetShowsMore-02 40 140 400 200
+largerWidgetShowsMore-02 0 745 9999 9999
+largerWidgetShowsMore-03 40 140 400 200
+largerWidgetShowsMore-03 0 745 9999 9999
+widgetStaysWhenTheDeviceChanges-02 40 160 400 230
+widgetStaysWhenTheDeviceChanges-02 0 660 9999 9999
+widgetStaysWhenTheDeviceChanges-03 40 140 400 200
+widgetStaysWhenTheDeviceChanges-03 0 700 9999 9999
+widgetStaysWhenTheDeviceChanges-04 40 140 400 200
+widgetStaysWhenTheDeviceChanges-04 0 700 9999 9999
+# List of apps: the order of the suggestions.
+*-01-picker 0 0 9999 790
+longPressOffersPlayUpdateAndPrivacyPolicy-0 0 0 9999 710
+longPressOffersPlayUpdateAndPrivacyPolicy-0 325 700 9999 1000
+# Screens of Android: times and values of the emulator.
+androidVersionWidgetOpensSystemUpdate-03 0 260 9999 9999
+iconOpensSystemUpdate-01 0 0 9999 9999
+iconOpensDeviceInformationWithoutAnUpdateScreen-01 0 300 9999 9999
+appInfoLeadsToPrivacyPolicy-01 0 860 9999 9999
+appInfoLeadsToPrivacyPolicy-02 0 860 9999 9999
