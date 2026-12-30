@@ -7,4 +7,10 @@
             android:targetPackage="com.nagopy.android.yoursystemisuptodate"
             android:targetClass="com.nagopy.android.yoursystemisuptodate.StartActivity" />
     </shortcut>
+    <shortcut android:shortcutId="privacy_policy"
+        android:icon="@drawable/ic_privacy_policy"
+        android:shortcutShortLabel="@string/privacy_policy">
+        <intent android:action="android.intent.action.VIEW"
+            android:data="https://www.nagopy.com/privacy-policy/" />
+    </shortcut>
 </shortcuts>
