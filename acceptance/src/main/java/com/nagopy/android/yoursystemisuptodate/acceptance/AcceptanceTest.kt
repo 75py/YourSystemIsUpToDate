@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +16,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
+import java.net.Socket
+import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,9 +58,17 @@ class AcceptanceTest {
 
     @Before
     fun startWithAnEmptyHomeScreen() {
+        fold()
         device.wakeUp()
         device.executeShellCommand("pm clear $LAUNCHER")
         goHome()
+    }
+
+    @After
+    fun cleanUp() {
+        device.executeShellCommand("pm enable $GOOGLE_PLAY_SERVICES")
+        setLanguage("en-US")
+        fold()
     }
 
     private fun goHome() {
@@ -154,6 +166,38 @@ class AcceptanceTest {
         screenshot("large")
     }
 
+    @Test
+    fun widgetStaysWhenTheDeviceChanges() {
+        placeWidget("Android version")
+        find(ANDROID_WIDGET)
+        unfold()
+        find(ANDROID_WIDGET)
+        screenshot("unfolded")
+        fold()
+        setLanguage("ja-JP")
+        find(By.text("パッチ"))
+        screenshot("japanese")
+        tap(By.descContains("Android ${Build.VERSION.RELEASE}"))
+        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES))
+        goHome()
+        find(By.descContains("システム アップデート設定を開きます"))
+        screenshot("japanese-after-a-tap")
+    }
+
+    /** Some devices have no such screen. Then the app opens the device information and says why. */
+    @Test
+    fun iconOpensDeviceInformationWithoutAnUpdateScreen() {
+        device.executeShellCommand("pm disable-user --user 0 $GOOGLE_PLAY_SERVICES")
+        val icon = appIcon()
+        instrumentation.uiAutomation.executeAndWaitForEvent(
+            { icon.click() },
+            { event -> event.text.any { "Opened device info" in it } },
+            TIMEOUT,
+        )
+        assertOpens(By.pkg(SETTINGS))
+        screenshot("device-information")
+    }
+
     private fun openMenu() {
         appIcon().longClick()
         if (!device.wait(Until.hasObject(By.text("Privacy policy")), SHORT)) {
@@ -213,6 +257,49 @@ class AcceptanceTest {
             }
         }
         find(selector).click()
+    }
+
+    /** Closes the device with its hinge, so Android switches to the cover display. */
+    private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
+
+    private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
+
+    private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
+            console.soTimeout = TIMEOUT.toInt()
+            val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
+            console.outputStream.write("auth $token\n$command\nquit\n".toByteArray())
+            console.inputStream.bufferedReader().readText()
+        }
+        assertFalse("The emulator did not $command: $answer", "KO" in answer)
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!expected(device.displaySizeDp.x)) {
+            assertTrue(
+                "The display did not change after $command: ${device.displaySizeDp}, " +
+                    device.executeShellCommand("cmd device_state state"),
+                System.currentTimeMillis() < end,
+            )
+            Thread.sleep(POLL)
+        }
+        // Closing can turn the screen off.
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.waitForIdle()
+    }
+
+    /** Changes the language of the whole device, like a person does in the settings. */
+    private fun setLanguage(tag: String) {
+        val automation = instrumentation.uiAutomation
+        device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
+        automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
+        try {
+            Class.forName("com.android.internal.app.LocalePicker")
+                .getMethod("updateLocales", LocaleList::class.java)
+                .invoke(null, LocaleList.forLanguageTags(tag))
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+        device.waitForIdle()
     }
 
     private fun find(selector: BySelector): UiObject2 {
@@ -282,5 +369,8 @@ class AcceptanceTest {
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
+        const val POLL = 500L
+        const val INNER_WIDTH_DP = 600
+        const val CONSOLE_PORT = 5554
     }
 }
