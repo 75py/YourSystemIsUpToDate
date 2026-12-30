@@ -53,8 +53,13 @@ class AcceptanceTest {
     }
 
     @Before
-    fun goHome() {
+    fun startWithAnEmptyHomeScreen() {
         device.wakeUp()
+        device.executeShellCommand("pm clear $LAUNCHER")
+        goHome()
+    }
+
+    private fun goHome() {
         device.executeShellCommand("logcat -c")
         device.pressHome()
         device.waitForIdle()
@@ -260,6 +265,7 @@ class AcceptanceTest {
         const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
         const val APP = "com.nagopy.android.yoursystemisuptodate"
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
+        const val LAUNCHER = "com.google.android.apps.nexuslauncher"
         const val PLAY_STORE = "com.android.vending"
         const val PLAY_UPDATE_PACKAGE = "com.google.android.modulemetadata"
         val ANDROID_WIDGET: BySelector = By.descContains("Opens system update settings")
