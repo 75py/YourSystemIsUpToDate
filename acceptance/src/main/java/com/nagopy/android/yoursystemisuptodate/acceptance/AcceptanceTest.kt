@@ -306,7 +306,18 @@ class AcceptanceTest {
         device.waitForIdle()
     }
 
+    /**
+     * On a busy machine, Android can ask whether to close the home app, and this covers every other screen.
+     * Only for the home app: when the tested app does not respond, the test must fail.
+     */
+    private fun letTheHomeAppContinue() {
+        if (!device.hasObject(By.text("Pixel Launcher isn't responding"))) return
+        device.findObject(By.text("Wait"))?.click()
+        device.waitForIdle()
+    }
+
     private fun find(selector: BySelector): UiObject2 {
+        letTheHomeAppContinue()
         val found = device.wait(Until.findObject(selector), TIMEOUT)
         assertNotNull("Not on the screen: $selector", found)
         return found
