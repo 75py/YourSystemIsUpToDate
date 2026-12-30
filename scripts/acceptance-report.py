@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 outputs, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 shots = sorted(outputs.rglob("*.png"))
-rows, sections = [], []
+rows, sections, problems = [], [], []
 for xml in sorted(outputs.rglob("TEST-*.xml")):
     for case in ET.parse(xml).getroot().iter("testcase"):
         name = case.get("name")
@@ -22,6 +22,8 @@ for xml in sorted(outputs.rglob("TEST-*.xml")):
         skipped = case.find("skipped") is not None
         result = "❌ Failed" if problem is not None else "⚪ Skipped" if skipped else "✅ Passed"
         rows.append(f"| {name} | {result} | {float(case.get('time', 0)):.0f} s |")
+        if problem is not None:
+            problems.append(f"{name}: {(problem.text or '')[:600]}\n")
         detail = "" if problem is None else f"<pre>{html.escape((problem.text or '')[:2000])}</pre>"
         images = "".join(
             f'<figure><img src="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}">'
@@ -42,6 +44,7 @@ report.write_text(
 )
 summary = "## Acceptance tests\n\n| Test | Result | Time |\n| --- | --- | --- |\n" + "\n".join(rows) + "\n"
 print(summary)
+print("\n".join(problems))
 if path := os.environ.get("GITHUB_STEP_SUMMARY"):
     with open(path, "a", encoding="utf-8") as f:
         f.write(summary)
