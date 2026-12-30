@@ -1,6 +1,7 @@
 package com.nagopy.android.yoursystemisuptodate.acceptance
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -42,7 +43,8 @@ class AcceptanceTest {
                 device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime") +
                     device.executeShellCommand("dumpsys activity activities").lines().filter { "ResumedActivity" in it }.joinToString("\n", "\n") +
                     device.executeShellCommand("dumpsys package com.android.vending").lines()
-                        .filter { "MODULE_UPDATE" in it || "versionName" in it }.joinToString("\n", "\n"),
+                        .filter { "MODULE_UPDATE" in it || "versionName" in it }.joinToString("\n", "\n") +
+                    device.executeShellCommand("cmd package query-activities -a android.settings.MODULE_UPDATE_SETTINGS"),
             )
         }
     }
@@ -73,9 +75,7 @@ class AcceptanceTest {
         find(By.text("Privacy policy"))
         val playUpdate = find(By.text("Play update"))
         screenshot("menu")
-        playUpdate.click()
-        assertOpens(PLAY_STORE)
-        screenshot("play-update")
+        assertOpensPlayUpdate(playUpdate)
     }
 
     @Test
@@ -105,9 +105,7 @@ class AcceptanceTest {
     @Test
     fun googlePlayWidgetOpensPlayUpdate() {
         placeWidget("Google Play update")
-        find(By.descContains("Opens Google Play system update settings")).click()
-        assertOpens(PLAY_STORE)
-        screenshot("widget-tapped")
+        assertOpensPlayUpdate(find(By.descContains("Opens Google Play system update settings")))
     }
 
     /** The app's icon in the launcher's app list. */
@@ -145,6 +143,31 @@ class AcceptanceTest {
         assertEquals("The screen in front", packageName, device.currentPackageName)
     }
 
+    /**
+     * The Play Store in the emulator image does not offer its update screen. There, the app must
+     * say so instead of doing nothing or crashing. Where the screen exists, it must open.
+     */
+    private fun assertOpensPlayUpdate(button: UiObject2) {
+        val available = PLAY_UPDATE_ACTIONS.any {
+            instrumentation.context.packageManager.resolveActivity(
+                Intent(it).setPackage(PLAY_STORE),
+                PackageManager.MATCH_DEFAULT_ONLY,
+            ) != null
+        }
+        if (available) {
+            button.click()
+            assertOpens(PLAY_STORE)
+            screenshot("play-update")
+        } else {
+            instrumentation.uiAutomation.executeAndWaitForEvent(
+                { button.click() },
+                { event -> event.text.any { "Unable to open Google Play system update" in it } },
+                TIMEOUT,
+            )
+            device.takeScreenshot(output("%02d-no-play-update-screen-here.png".format(++shots)), 0.5f, 90)
+        }
+    }
+
     private fun screenshot(step: String) {
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
@@ -163,6 +186,8 @@ class AcceptanceTest {
         const val APP = "com.nagopy.android.yoursystemisuptodate"
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
         const val PLAY_STORE = "com.android.vending"
+        val PLAY_UPDATE_ACTIONS =
+            listOf("android.settings.MODULE_UPDATE_VERSIONS", "android.settings.MODULE_UPDATE_SETTINGS")
         const val SETTINGS = "com.android.settings"
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
