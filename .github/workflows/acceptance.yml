@@ -5,6 +5,8 @@ name: Acceptance tests
 
 on:
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
+  # Always runs on main: the release workflow looks at the checks of the released commit.
   push:
     branches: [main]
   workflow_dispatch:
