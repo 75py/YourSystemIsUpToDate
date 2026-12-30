@@ -152,6 +152,9 @@ class AcceptanceTest {
         device.pressHome()
         device.waitForIdle()
         screenshot("placed")
+        // The launcher shows a frame for resizing a little later. The first tap would only close it.
+        device.pressHome()
+        device.waitForIdle()
     }
 
     /** Makes [LinkActivity] the browser. Call it before tapping a link. */
