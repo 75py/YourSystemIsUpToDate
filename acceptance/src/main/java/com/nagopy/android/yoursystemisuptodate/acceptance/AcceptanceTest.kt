@@ -214,7 +214,11 @@ class AcceptanceTest {
         // Right after it was cleared, the launcher may ignore the first swipe.
         repeat(3) {
             device.pressHome()
-            find(By.text("Phone"))
+            if (!device.wait(Until.hasObject(By.text("Phone")), TIMEOUT)) {
+                // Once, the cleared launcher stayed empty.
+                device.executeShellCommand("am force-stop $LAUNCHER")
+                return@repeat
+            }
             device.waitForIdle()
             device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
             if (device.wait(Until.hasObject(icon), SHORT)) return find(icon)
@@ -273,7 +277,7 @@ class AcceptanceTest {
         }
         assertFalse("The emulator did not $command: $answer", "KO" in answer)
         val end = System.currentTimeMillis() + TIMEOUT
-        while (!expected(device.displaySizeDp.x)) {
+        while (!expected(device.displaySizeDp.run { minOf(x, y) })) {
             assertTrue(
                 "The display did not change after $command: ${device.displaySizeDp}, " +
                     device.executeShellCommand("cmd device_state state"),
@@ -341,6 +345,8 @@ class AcceptanceTest {
     }
 
     private fun screenshot(step: String) {
+        // The same status bar each time, so that the screenshots of two runs can be compared.
+        for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
         val file = output("%02d-%s.png".format(++shots, step))
@@ -372,5 +378,12 @@ class AcceptanceTest {
         const val POLL = 500L
         const val INNER_WIDTH_DP = 600
         const val CONSOLE_PORT = 5554
+        val STATUS_BAR = listOf(
+            "enter",
+            "clock -e hhmm 1200",
+            "network -e wifi show -e level 4 -e mobile hide",
+            "battery -e level 100 -e plugged false",
+            "notifications -e visible false",
+        )
     }
 }
