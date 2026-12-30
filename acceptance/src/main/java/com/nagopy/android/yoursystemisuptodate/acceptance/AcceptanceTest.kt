@@ -3,6 +3,7 @@ package com.nagopy.android.yoursystemisuptodate.acceptance
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -111,7 +112,8 @@ class AcceptanceTest {
     @Test
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
-        tap(By.descContains("Opens system update settings"))
+        find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
+        tap(ANDROID_WIDGET)
         assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
         screenshot("widget-tapped")
     }
@@ -119,7 +121,30 @@ class AcceptanceTest {
     @Test
     fun googlePlayWidgetOpensPlayUpdate() {
         placeWidget("Google Play update")
+        val installed = instrumentation.context.packageManager.getPackageInfo(PLAY_UPDATE_PACKAGE, 0).versionName
+        find(By.descStartsWith("Google Play system update: $installed. "))
         assertOpensPlayUpdate(By.descContains("Opens Google Play system update settings"))
+    }
+
+    @Test
+    fun largerWidgetShowsMore() {
+        placeWidget("Android version")
+        find(ANDROID_WIDGET).longClick()
+        // Drag the right edge of the frame, and then the bottom edge.
+        val small = find(ANDROID_WIDGET).visibleBounds
+        device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
+        find(By.descContains("Build ${Build.ID}. "))
+        screenshot("wide")
+        val wide = find(ANDROID_WIDGET).visibleBounds
+        device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
+        find(
+            By.desc(
+                "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
+                    "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings",
+            ),
+        )
+        device.pressHome()
+        screenshot("large")
     }
 
     private fun openMenu() {
@@ -236,6 +261,8 @@ class AcceptanceTest {
         const val APP = "com.nagopy.android.yoursystemisuptodate"
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
         const val PLAY_STORE = "com.android.vending"
+        const val PLAY_UPDATE_PACKAGE = "com.google.android.modulemetadata"
+        val ANDROID_WIDGET: BySelector = By.descContains("Opens system update settings")
         val PLAY_UPDATE_ACTIONS =
             listOf("android.settings.MODULE_UPDATE_VERSIONS", "android.settings.MODULE_UPDATE_SETTINGS")
         const val SETTINGS = "com.android.settings"
