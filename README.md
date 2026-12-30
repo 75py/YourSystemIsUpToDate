@@ -53,8 +53,9 @@ network permission, or broad package-query permission is needed.
 
 ## Development and verification
 
-Store listing copy, release notes, and screenshots are maintained in
-[Google Play release assets](docs/google-play/README.md).
+Store listing copy and screenshots are maintained in
+[Google Play release assets](docs/google-play/README.md), and release notes in
+`metadata/<language>/changelogs/<versionCode>.txt`.
 
 Use JDK 17 and Android SDK 36:
 

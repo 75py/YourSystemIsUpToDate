@@ -1,0 +1,3 @@
+• On Android 10 and later, long-press the app icon and choose “Play update” to open Google Play system update settings. On supported launchers, you can also drag the shortcut to your home screen.
+• Added a widget showing the installed Google Play system update level. Tap it to open update settings.
+• Use it alongside the existing Android version widget.

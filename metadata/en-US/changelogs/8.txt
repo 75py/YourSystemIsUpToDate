@@ -1,0 +1,4 @@
+• Improved how the app finds the system update screen on some devices.
+• If the app icon or Android version widget can’t open the update screen directly, the app opens device info instead, where available.
+• This version requires Android 12 or later. On Android 11 or earlier, you can keep using version 1.3.0 if it’s already installed.
+• Optimized the app’s internal code.

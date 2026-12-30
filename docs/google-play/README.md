@@ -3,8 +3,6 @@
 ```text
 README.md            This file: release steps and capture setup
 listing.md           Current store listing text, screenshot order and alt text
-release-notes/
-  <version>.txt      Release notes for each release, language-tagged
 screenshots/
   ja-JP/
     01-android-details.png
@@ -20,14 +18,16 @@ feature-graphic/
 
 `listing.md`, `screenshots/` and `feature-graphic/` hold only what the store
 shows now. Edit them in place when the listing changes; earlier versions are in
-the git history. Only release notes are kept per release. Use Play Console locale
-codes for language directories and the numeric prefix as the upload order.
+the git history. Release notes are kept per release in
+[`metadata/`](../../metadata). Use Play Console locale codes for language
+directories and the numeric prefix as the upload order.
 
 ## Releasing
 
-1. Add `release-notes/<versionName>.txt`. Copy the whole file into the release
-   notes field. Keep each opening and closing language tag on its own line. Each
-   language is limited to 500 Unicode characters.
+1. In the pull request that raises `versionCode`, add the release notes for that
+   version to `metadata/ja-JP/changelogs/<versionCode>.txt` and
+   `metadata/en-US/changelogs/<versionCode>.txt`. Each is limited to 500 Unicode
+   characters. They are sent to Google Play with the release.
 2. If `listing.md` or the images changed since the last release, update the
    store listing. Store listing changes are shared across tracks, so publish
    them with the production release.
@@ -37,7 +37,8 @@ codes for language directories and the numeric prefix as the upload order.
 
 ### 1.4.1 notes
 
-- Use `release-notes/1.4.1.txt` for the update from 1.3.0 (6) to 1.4.1 (8).
+- Use `metadata/<language>/changelogs/8.txt` for the update from 1.3.0 (6) to
+  1.4.1 (8).
   Version 1.4.0 (7) was prepared but did not ship to production.
 - The minimum Android version moves from 5 to 12. To keep new installs possible
   on Android 5–11, retain the 1.3.0 bundle in the production release.
