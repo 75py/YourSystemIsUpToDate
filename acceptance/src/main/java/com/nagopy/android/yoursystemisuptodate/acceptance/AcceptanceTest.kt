@@ -12,13 +12,14 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
-import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestName
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 
 /** One test per thing a person can do with the app. Every step leaves a screenshot. */
@@ -31,15 +32,27 @@ class AcceptanceTest {
     private val device = UiDevice.getInstance(instrumentation)
     private var shots = 0
 
+    /** On a failure, keep what was on the screen and what the app logged. */
+    @get:Rule
+    val evidence = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) {
+            screenshot("failed")
+            device.dumpWindowHierarchy(output("screen.xml"))
+            output("log.txt").writeText(
+                device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime"),
+            )
+        }
+    }
+
     @Before
     fun goHome() {
         device.wakeUp()
+        device.executeShellCommand("logcat -c")
+        device.pressHome()
+        device.waitForIdle()
         device.pressHome()
         device.waitForIdle()
     }
-
-    @After
-    fun lastScreen() = screenshot("end")
 
     @Test
     fun iconOpensSystemUpdate() {
@@ -126,10 +139,15 @@ class AcceptanceTest {
 
     private fun screenshot(step: String) {
         device.waitForIdle()
+        device.takeScreenshot(output("%02d-%s.png".format(++shots, step)), 0.5f, 90)
+    }
+
+    /** Gradle copies this directory to acceptance/build/outputs. */
+    private fun output(name: String): File {
         @Suppress("DEPRECATION")
         val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
         dir.mkdirs()
-        device.takeScreenshot(File(dir, "%s-%02d-%s.png".format(testName.methodName, ++shots, step)), 0.5f, 90)
+        return File(dir, "${testName.methodName}-$name")
     }
 
     private companion object {

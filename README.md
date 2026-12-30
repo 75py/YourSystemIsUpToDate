@@ -56,7 +56,8 @@ network permission, or broad package-query permission is needed.
 `acceptance/` drives the release build on an emulator with Google Play, the way a person
 does: the launcher icon, its long-press menu, the app info screen and both widgets.
 [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull request
-and for `main`. Its run page has the results and a report with a screenshot of each step.
+and for `main`. The latest results, with a screenshot of each step, are in the
+[acceptance-results](https://github.com/75py/YourSystemIsUpToDate/tree/acceptance-results) branch.
 
 If you change a screen or a feature, change its test in the same pull request. Not covered:
 real devices, launchers other than the Pixel one, and a real age signal response.

@@ -1,6 +1,6 @@
 # Drives the release build on an emulator with Google Play. Green means every step in
-# acceptance/ worked. The run page has a result table and "acceptance-report.html", which shows a
-# screenshot of each step.
+# acceptance/ worked. The results, with a screenshot of each step, are in the acceptance-results
+# branch (latest run only) and in the "acceptance-results" artifact of each run.
 name: Acceptance tests
 
 on:
@@ -48,12 +48,39 @@ jobs:
           script: ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain
       - name: Write the report
         if: always()
-        run: python3 scripts/acceptance-report.py acceptance/build/outputs acceptance-report.html
-      # A single HTML file, so it opens in the browser without unzipping.
+        run: python3 scripts/acceptance-report.py acceptance/build/outputs acceptance-results
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          path: acceptance-report.html
-          archive: false
+          name: acceptance-results
+          path: acceptance-results
           if-no-files-found: error
           retention-days: 90
+
+  # Puts the latest results in the acceptance-results branch, where GitHub shows them as a page.
+  # A separate job, because only this one may write to the repository.
+  publish:
+    needs: acceptance
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: acceptance-results
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: acceptance-results
+          path: results
+      - name: Replace the branch with these results
+        working-directory: results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b acceptance-results
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Acceptance test results of run $GITHUB_RUN_ID"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" acceptance-results
