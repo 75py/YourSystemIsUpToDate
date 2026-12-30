@@ -9,6 +9,7 @@ reports success when the app could not even be installed.
 The folder gets README.md (results and screenshots), the screenshots and, for each failed test,
 what was on the screen (.xml) and the device log (.txt).
 """
+import collections
 import os
 import pathlib
 import re
@@ -18,8 +19,10 @@ import xml.etree.ElementTree as ET
 
 module, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 outputs = module / "build" / "outputs"
-expected = sum(len(re.findall(r"^\s*@Test\b", f.read_text(), re.M)) for f in (module / "src").rglob("*.kt"))
-passed = 0
+expected = collections.Counter(
+    name for f in (module / "src").rglob("*.kt") for name in re.findall(r"@Test\s+fun (\w+)", f.read_text())
+)
+ran, passed, problems = collections.Counter(), collections.Counter(), []
 report.mkdir(parents=True, exist_ok=True)
 files = sorted(p for p in outputs.rglob("*") if p.parent.name != "logcat" and p.suffix in (".png", ".xml", ".txt"))
 rows, sections = [], []
@@ -29,14 +32,18 @@ for xml in sorted(outputs.rglob("TEST-*.xml")):
         problem = next((e for tag in ("failure", "error") if (e := case.find(tag)) is not None), None)
         skipped = case.find("skipped") is not None
         result = "❌ Failed" if problem is not None else "⚪ Skipped" if skipped else "✅ Passed"
-        passed += result.startswith("✅")
+        ran[name] += 1
+        passed[name] += result.startswith("✅")
         rows.append(f"| {name} | {result} | {float(case.get('time', 0)):.0f} s |")
         lines = [f"## {result} {name}", ""]
         if problem is not None:
             reason = (problem.text or "")[:1000]
             lines += ["```", reason, "```", ""]
             print(f"{name}: {reason}\n")
-        for file in (f for f in files if f.name.startswith(name + "-")):
+        mine = [f for f in files if f.name.startswith(name + "-")]
+        if not any(f.suffix == ".png" and f.stat().st_size for f in mine):
+            problems.append(f"{name} left no screenshot.")
+        for file in mine:
             shutil.copy(file, report / file.name)
             if file.suffix == ".png":
                 lines.append(f'<img src="{file.name}" width="260" title="{file.stem}">')
@@ -46,8 +53,9 @@ for xml in sorted(outputs.rglob("TEST-*.xml")):
                     print(f"{file.name}:\n{file.read_text(errors='replace')[-4000:]}\n")
         sections += lines + [""]
 
-verdict = f"{'✅' if passed == expected > 0 else '❌'} {passed} of {expected} tests passed."
-summary = "\n".join(["# Acceptance tests", "", verdict, "", "| Test | Result | Time |", "| --- | --- | --- |", *rows, ""])
+problems += [f"{name} did not run and pass exactly once." for name in expected | ran if not ran[name] == passed[name] == expected[name]]
+verdict = f"{'❌' if problems or not expected else '✅'} {passed.total()} of {expected.total()} tests passed."
+summary = "\n".join(["# Acceptance tests", "", verdict, *[f"- {p}" for p in problems], "", "| Test | Result | Time |", "| --- | --- | --- |", *rows, ""])
 print(summary)
 source = ""
 if "GITHUB_RUN_ID" in os.environ:

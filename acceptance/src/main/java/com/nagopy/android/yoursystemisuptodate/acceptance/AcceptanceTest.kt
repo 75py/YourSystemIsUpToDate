@@ -13,8 +13,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +37,8 @@ class AcceptanceTest {
     @get:Rule
     val evidence = object : TestWatcher() {
         override fun failed(e: Throwable, description: Description) {
-            screenshot("failed")
+            // Without a screenshot, the rest still says what went wrong.
+            runCatching { screenshot("failed") }
             device.dumpWindowHierarchy(output("screen.xml"))
             output("log.txt").writeText(
                 device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime") +
@@ -65,22 +66,25 @@ class AcceptanceTest {
     @Test
     fun iconOpensSystemUpdate() {
         appIcon().click()
-        assertOpens(GOOGLE_PLAY_SERVICES)
+        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
         screenshot("system-update")
     }
 
     @Test
     fun longPressOffersPlayUpdateAndPrivacyPolicy() {
-        appIcon().longClick()
-        if (!device.wait(Until.hasObject(By.text("Privacy policy")), SHORT)) {
-            // Right after the installation, the launcher may not have loaded the shortcuts yet.
-            goHome()
-            appIcon().longClick()
-        }
-        find(By.text("Privacy policy"))
+        openMenu()
         val playUpdate = find(By.text("Play update"))
         screenshot("menu")
         assertOpensPlayUpdate(playUpdate)
+    }
+
+    @Test
+    fun longPressOpensPrivacyPolicy() {
+        catchLinks()
+        openMenu()
+        find(By.text("Privacy policy")).click()
+        assertOpensAddress(PRIVACY_POLICY)
+        screenshot("privacy-policy")
     }
 
     @Test
@@ -97,13 +101,17 @@ class AcceptanceTest {
         find(By.text("Additional settings in the app")).click()
         find(By.pkg(APP).text("Privacy policy"))
         screenshot("privacy-link")
+        catchLinks()
+        find(By.pkg(APP).text(PRIVACY_POLICY)).click()
+        assertOpensAddress(PRIVACY_POLICY)
+        screenshot("privacy-policy")
     }
 
     @Test
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
         find(By.descContains("Opens system update settings")).click()
-        assertOpens(GOOGLE_PLAY_SERVICES)
+        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
         screenshot("widget-tapped")
     }
 
@@ -111,6 +119,16 @@ class AcceptanceTest {
     fun googlePlayWidgetOpensPlayUpdate() {
         placeWidget("Google Play update")
         assertOpensPlayUpdate(find(By.descContains("Opens Google Play system update settings")))
+    }
+
+    private fun openMenu() {
+        appIcon().longClick()
+        if (!device.wait(Until.hasObject(By.text("Privacy policy")), SHORT)) {
+            // Right after the installation, the launcher may not have loaded the shortcuts yet.
+            goHome()
+            appIcon().longClick()
+        }
+        find(By.text("Privacy policy"))
     }
 
     /** The app's icon in the launcher's app list. */
@@ -135,6 +153,15 @@ class AcceptanceTest {
         screenshot("placed")
     }
 
+    /** Makes [LinkActivity] the browser. Call it before tapping a link. */
+    private fun catchLinks() = device.executeShellCommand(
+        "cmd role add-role-holder android.app.role.BROWSER ${instrumentation.context.packageName}",
+    )
+
+    private fun assertOpensAddress(address: String) {
+        find(By.pkg(instrumentation.context.packageName).text(address))
+    }
+
     private fun find(selector: BySelector): UiObject2 {
         val found = device.wait(Until.findObject(selector), TIMEOUT)
         assertNotNull("Not on the screen: $selector", found)
@@ -142,10 +169,10 @@ class AcceptanceTest {
     }
 
     /** The screen must open and stay: a screen that closes at once is a failure for the person. */
-    private fun assertOpens(packageName: String) {
-        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT)
+    private fun assertOpens(screen: BySelector) {
+        find(screen)
         Thread.sleep(SHORT)
-        assertEquals("The screen in front", packageName, device.currentPackageName)
+        assertTrue("The screen closed again: $screen", device.hasObject(screen))
     }
 
     /**
@@ -161,7 +188,7 @@ class AcceptanceTest {
         }
         if (available) {
             button.click()
-            assertOpens(PLAY_STORE)
+            assertOpens(By.pkg(PLAY_STORE).textContains("system update"))
             screenshot("play-update")
         } else {
             instrumentation.uiAutomation.executeAndWaitForEvent(
@@ -176,7 +203,8 @@ class AcceptanceTest {
     private fun screenshot(step: String) {
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
-        device.takeScreenshot(output("%02d-%s.png".format(++shots, step)), 0.5f, 90)
+        val file = output("%02d-%s.png".format(++shots, step))
+        assertTrue("No screenshot: $step", device.takeScreenshot(file, 0.5f, 90) && file.length() > 0)
     }
 
     /** Gradle copies this directory to acceptance/build/outputs. */
@@ -188,6 +216,7 @@ class AcceptanceTest {
     }
 
     private companion object {
+        const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
         const val APP = "com.nagopy.android.yoursystemisuptodate"
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
         const val PLAY_STORE = "com.android.vending"
