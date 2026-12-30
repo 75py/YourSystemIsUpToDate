@@ -51,6 +51,16 @@ support depends on the device and Google Play version. An unavailable/restricted
 screen shows an error message without crashing. No root, device administrator,
 network permission, or broad package-query permission is needed.
 
+## Acceptance tests
+
+`acceptance/` drives the release build on an emulator with Google Play, the way a person
+does: the launcher icon, its long-press menu, the app info screen and both widgets.
+[GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull request
+and for `main`. Its run page has the results and a report with a screenshot of each step.
+
+If you change a screen or a feature, change its test in the same pull request. Not covered:
+real devices, launchers other than the Pixel one, and a real age signal response.
+
 ## Development and verification
 
 Store listing copy, release notes, and screenshots are maintained in

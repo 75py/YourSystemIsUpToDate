@@ -1,0 +1,143 @@
+package com.nagopy.android.yoursystemisuptodate.acceptance
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.File
+import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestName
+import org.junit.runner.RunWith
+
+/** One test per thing a person can do with the app. Every step leaves a screenshot. */
+@RunWith(AndroidJUnit4::class)
+class AcceptanceTest {
+    @get:Rule
+    val testName = TestName()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private var shots = 0
+
+    @Before
+    fun goHome() {
+        device.wakeUp()
+        device.pressHome()
+        device.waitForIdle()
+    }
+
+    @After
+    fun lastScreen() = screenshot("end")
+
+    @Test
+    fun iconOpensSystemUpdate() {
+        appIcon().click()
+        assertOpens(GOOGLE_PLAY_SERVICES)
+        screenshot("system-update")
+    }
+
+    @Test
+    fun longPressOffersPlayUpdateAndPrivacyPolicy() {
+        appIcon().longClick()
+        find(By.text("Privacy policy"))
+        val playUpdate = find(By.text("Play update"))
+        screenshot("menu")
+        playUpdate.click()
+        assertOpens(PLAY_STORE)
+        screenshot("play-update")
+    }
+
+    @Test
+    fun appInfoLeadsToPrivacyPolicy() {
+        instrumentation.context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$APP"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        )
+        find(By.pkg(SETTINGS).scrollable(true)).scrollUntil(
+            Direction.DOWN,
+            Until.hasObject(By.text("Additional settings in the app")),
+        )
+        screenshot("app-info")
+        find(By.text("Additional settings in the app")).click()
+        find(By.pkg(APP).text("Privacy policy"))
+        screenshot("privacy-link")
+    }
+
+    @Test
+    fun androidVersionWidgetOpensSystemUpdate() {
+        placeWidget("Android version")
+        find(By.descContains("Opens system update settings")).click()
+        assertOpens(GOOGLE_PLAY_SERVICES)
+        screenshot("widget-tapped")
+    }
+
+    @Test
+    fun googlePlayWidgetOpensPlayUpdate() {
+        placeWidget("Google Play update")
+        find(By.descContains("Opens Google Play system update settings")).click()
+        assertOpens(PLAY_STORE)
+        screenshot("widget-tapped")
+    }
+
+    /** The app's icon in the launcher's app list. */
+    private fun appIcon(): UiObject2 {
+        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
+        val icon = By.text("System Update Shortcut").clickable(true)
+        if (!device.wait(Until.hasObject(icon), SHORT)) {
+            device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.hasObject(icon))
+        }
+        return find(icon)
+    }
+
+    private fun placeWidget(name: String) {
+        appIcon().longClick()
+        find(By.desc("Widgets")).click()
+        val label = By.text(name)
+        find(label).click()
+        screenshot("picker")
+        find(By.text("Add")).click()
+        device.pressHome()
+        device.waitForIdle()
+        screenshot("placed")
+    }
+
+    private fun find(selector: BySelector): UiObject2 {
+        val found = device.wait(Until.findObject(selector), TIMEOUT)
+        assertNotNull("Not on the screen: $selector", found)
+        return found
+    }
+
+    private fun assertOpens(packageName: String) = assertTrue(
+        "$packageName did not open; on screen: ${device.currentPackageName}",
+        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT),
+    )
+
+    private fun screenshot(step: String) {
+        device.waitForIdle()
+        @Suppress("DEPRECATION")
+        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        dir.mkdirs()
+        device.takeScreenshot(File(dir, "%s-%02d-%s.png".format(testName.methodName, ++shots, step)), 0.5f, 90)
+    }
+
+    private companion object {
+        const val APP = "com.nagopy.android.yoursystemisuptodate"
+        const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
+        const val PLAY_STORE = "com.android.vending"
+        const val SETTINGS = "com.android.settings"
+        const val SHORT = 3_000L
+        const val TIMEOUT = 20_000L
+    }
+}
