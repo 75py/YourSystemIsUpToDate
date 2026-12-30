@@ -74,9 +74,9 @@ class AcceptanceTest {
     @Test
     fun longPressOffersPlayUpdateAndPrivacyPolicy() {
         openMenu()
-        val playUpdate = find(By.text("Play update"))
+        find(By.text("Play update"))
         screenshot("menu")
-        assertOpensPlayUpdate(playUpdate)
+        assertOpensPlayUpdate(By.text("Play update"))
     }
 
     @Test
@@ -119,7 +119,7 @@ class AcceptanceTest {
     @Test
     fun googlePlayWidgetOpensPlayUpdate() {
         placeWidget("Google Play update")
-        assertOpensPlayUpdate(find(By.descContains("Opens Google Play system update settings")))
+        assertOpensPlayUpdate(By.descContains("Opens Google Play system update settings"))
     }
 
     private fun openMenu() {
@@ -192,7 +192,7 @@ class AcceptanceTest {
      * The Play Store in the emulator image does not offer its update screen. There, the app must
      * say so instead of doing nothing or crashing. Where the screen exists, it must open.
      */
-    private fun assertOpensPlayUpdate(button: UiObject2) {
+    private fun assertOpensPlayUpdate(button: BySelector) {
         val available = PLAY_UPDATE_ACTIONS.any {
             instrumentation.context.packageManager.resolveActivity(
                 Intent(it).setPackage(PLAY_STORE),
@@ -200,12 +200,12 @@ class AcceptanceTest {
             ) != null
         }
         if (available) {
-            button.click()
+            tap(button)
             assertOpens(By.pkg(PLAY_STORE).textContains("system update"))
             screenshot("play-update")
         } else {
             instrumentation.uiAutomation.executeAndWaitForEvent(
-                { button.click() },
+                { tap(button) },
                 { event -> event.text.any { "Unable to open Google Play system update" in it } },
                 TIMEOUT,
             )
