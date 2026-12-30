@@ -118,6 +118,7 @@ class AcceptanceTest {
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
         find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
+        screenshot("placed")
         tap(ANDROID_WIDGET)
         assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
         screenshot("widget-tapped")
@@ -128,6 +129,7 @@ class AcceptanceTest {
         placeWidget("Google Play update")
         val installed = instrumentation.context.packageManager.getPackageInfo(PLAY_UPDATE_PACKAGE, 0).versionName
         find(By.descStartsWith("Google Play system update: $installed. "))
+        screenshot("placed")
         assertOpensPlayUpdate(By.descContains("Opens Google Play system update settings"))
     }
 
@@ -187,7 +189,6 @@ class AcceptanceTest {
         tap(By.text("Add"))
         device.pressHome()
         device.waitForIdle()
-        screenshot("placed")
         // The launcher shows a frame for resizing a little later. The first tap would only close it.
         device.pressHome()
         device.waitForIdle()
