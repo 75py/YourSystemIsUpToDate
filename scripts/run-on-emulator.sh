@@ -3,7 +3,7 @@
 # Usage: run-on-emulator.sh <command...>   (needs ANDROID_HOME and KVM)
 set -euo pipefail
 
-image="system-images;android-37.2;google_apis_playstore;x86_64"
+image="system-images;android-36.1;google_apis_playstore;x86_64"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 adb="$ANDROID_HOME/platform-tools/adb"
 # avdmanager and the emulator do not agree on the default place.
