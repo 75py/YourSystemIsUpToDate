@@ -12,8 +12,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +39,10 @@ class AcceptanceTest {
             screenshot("failed")
             device.dumpWindowHierarchy(output("screen.xml"))
             output("log.txt").writeText(
-                device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime"),
+                device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime") +
+                    device.executeShellCommand("dumpsys activity activities").lines().filter { "ResumedActivity" in it }.joinToString("\n", "\n") +
+                    device.executeShellCommand("dumpsys package com.android.vending").lines()
+                        .filter { "MODULE_UPDATE" in it || "versionName" in it }.joinToString("\n", "\n"),
             )
         }
     }
@@ -50,8 +53,11 @@ class AcceptanceTest {
         device.executeShellCommand("logcat -c")
         device.pressHome()
         device.waitForIdle()
-        device.pressHome()
-        device.waitForIdle()
+        // Twice: the first one may only close a menu or the app list.
+        repeat(2) {
+            device.pressHome()
+            device.waitForIdle()
+        }
     }
 
     @Test
@@ -116,7 +122,7 @@ class AcceptanceTest {
 
     private fun placeWidget(name: String) {
         appIcon().longClick()
-        find(By.desc("Widgets")).click()
+        find(By.text("Widgets")).click()
         val label = By.text(name)
         find(label).click()
         screenshot("picker")
@@ -132,10 +138,12 @@ class AcceptanceTest {
         return found
     }
 
-    private fun assertOpens(packageName: String) = assertTrue(
-        "$packageName did not open; on screen: ${device.currentPackageName}",
-        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT),
-    )
+    /** The screen must open and stay: a screen that closes at once is a failure for the person. */
+    private fun assertOpens(packageName: String) {
+        device.wait(Until.hasObject(By.pkg(packageName).depth(0)), TIMEOUT)
+        Thread.sleep(SHORT)
+        assertEquals("The screen in front", packageName, device.currentPackageName)
+    }
 
     private fun screenshot(step: String) {
         device.waitForIdle()
