@@ -147,6 +147,7 @@ class AcceptanceTest {
 
     private fun screenshot(step: String) {
         device.waitForIdle()
+        Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
         device.takeScreenshot(output("%02d-%s.png".format(++shots, step)), 0.5f, 90)
     }
 
@@ -163,6 +164,7 @@ class AcceptanceTest {
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
         const val PLAY_STORE = "com.android.vending"
         const val SETTINGS = "com.android.settings"
+        const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
     }
