@@ -72,6 +72,11 @@ class AcceptanceTest {
     @Test
     fun longPressOffersPlayUpdateAndPrivacyPolicy() {
         appIcon().longClick()
+        if (!device.wait(Until.hasObject(By.text("Privacy policy")), SHORT)) {
+            // Right after the installation, the launcher may not have loaded the shortcuts yet.
+            goHome()
+            appIcon().longClick()
+        }
         find(By.text("Privacy policy"))
         val playUpdate = find(By.text("Play update"))
         screenshot("menu")
@@ -164,7 +169,7 @@ class AcceptanceTest {
                 { event -> event.text.any { "Unable to open Google Play system update" in it } },
                 TIMEOUT,
             )
-            device.takeScreenshot(output("%02d-no-play-update-screen-here.png".format(++shots)), 0.5f, 90)
+            screenshot("no-play-update-screen-here")
         }
     }
 
