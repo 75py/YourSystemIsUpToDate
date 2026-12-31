@@ -391,11 +391,12 @@ class AcceptanceTest {
 
     /** The screen must open and stay: a screen that closes at once is a failure for the person. */
     private fun assertOpens(screen: BySelector) {
+        find(screen)
         assertTrue("The screen closed again: $screen", staysOpen(screen))
     }
 
     private fun staysOpen(screen: BySelector): Boolean {
-        find(screen)
+        if (!device.wait(Until.hasObject(screen), TIMEOUT)) return false
         Thread.sleep(SHORT)
         return device.hasObject(screen)
     }
