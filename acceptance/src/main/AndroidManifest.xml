@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- To see whether the Play Store has its update screen. -->
+    <!-- To fold and unfold the emulator through its console. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To see whether the Play Store has its update screen, and which update is installed. -->
     <queries>
         <package android:name="com.android.vending" />
+        <package android:name="com.google.android.modulemetadata" />
     </queries>
 
     <application>

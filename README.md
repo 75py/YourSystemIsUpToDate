@@ -54,12 +54,17 @@ network permission, or broad package-query permission is needed.
 ## Acceptance tests
 
 `acceptance/` drives the release build on an emulator with Google Play, the way a person
-does: the launcher icon, its long-press menu, the app info screen and both widgets.
+does: the launcher icon, its long-press menu, the app info screen and both widgets with their values and sizes,
+also after folding the device and changing its language.
 [GitHub Actions](.github/workflows/acceptance.yml) runs all of them for every pull request
 and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/YourSystemIsUpToDate/tree/acceptance-results) branch.
 
-If you change a screen or a feature, change its test in the same pull request. Not covered:
+[CHECKLIST.md](acceptance/CHECKLIST.md) (in Japanese) lists what the app should do and which test
+checks it. The results page shows it with the results, and which screens changed since the last
+passing run on `main`. A change on a screen does not fail the run.
+
+If you change a screen or a feature, change its test and CHECKLIST.md in the same pull request. Not covered:
 real devices, launchers other than the Pixel one, a real age signal response, and the Google Play
 system update screen itself. The Play Store in the emulator image does not offer that screen, so
 the test checks that the app says so.

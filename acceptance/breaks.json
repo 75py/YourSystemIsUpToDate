@@ -1,0 +1,161 @@
+[
+ {
+  "id": "icon-opens-wrong-screen",
+  "what": "アイコンで、更新画面ではなく端末情報を開く",
+  "expect": [
+   "iconOpensSystemUpdate",
+   "androidVersionWidgetOpensSystemUpdate"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "\"android.settings.SYSTEM_UPDATE_SETTINGS\"",
+    "\"android.settings.SYSTEM_UPDATE_SETTINGS_X\""
+   ]
+  ]
+ },
+ {
+  "id": "play-fails-silently",
+  "what": "Play updateの画面がないとき、何も知らせない",
+  "expect": [
+   "longPressOffersPlayUpdateAndPrivacyPolicy",
+   "googlePlayWidgetOpensPlayUpdate"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "Toast.makeText(this, R.string.play_update_open_failed, Toast.LENGTH_LONG).show()",
+    "Log.e(TAG, \"none\")"
+   ]
+  ]
+ },
+ {
+  "id": "shortcut-wrong-address",
+  "what": "長押しメニューのプライバシーポリシーが違うページを開く",
+  "expect": [
+   "longPressOpensPrivacyPolicy"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/xml/shortcuts.xml",
+    "https://www.nagopy.com/privacy-policy/",
+    "https://www.nagopy.com/"
+   ]
+  ]
+ },
+ {
+  "id": "appinfo-link-dead",
+  "what": "アプリ情報から開いた画面の住所を押しても開かない",
+  "expect": [
+   "appInfoLeadsToPrivacyPolicy"
+  ],
+  "edits": [
+   [
+    "app/src/main/res/layout/activity_about.xml",
+    "android:autoLink=\"web\"",
+    "android:autoLink=\"none\""
+   ]
+  ]
+ },
+ {
+  "id": "version-widget-dead",
+  "what": "Android versionのウィジェットを押しても何も起きない",
+  "expect": [
+   "androidVersionWidgetOpensSystemUpdate"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
+    "            setOnClickPendingIntent(android.R.id.background, tapIntent)\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "play-version-unknown",
+  "what": "Google Playのウィジェットに更新日が出ない",
+  "expect": [
+   "googlePlayWidgetOpensPlayUpdate"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/GooglePlaySystemUpdate.kt",
+    "return packageInfo.versionName",
+    "return packageInfo.versionName?.take(0)"
+   ]
+  ]
+ },
+ {
+  "id": "play-widget-wrong-target",
+  "what": "Google Playのウィジェットが、システム更新の画面を開く",
+  "expect": [
+   "googlePlayWidgetOpensPlayUpdate"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/GooglePlayUpdateWidgetProvider.kt",
+    ".setAction(ACTION_OPEN_PLAY_UPDATE)",
+    ".setAction(ACTION_ANDROID_WIDGET_TAP)"
+   ]
+  ]
+ },
+ {
+  "id": "large-widget-same",
+  "what": "ウィジェットを大きくしても情報が増えない",
+  "expect": [
+   "largerWidgetShowsMore"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
+    "SizeF(LARGE_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.LARGE",
+    "SizeF(LARGE_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.WIDE_SHORT"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
+    "SizeF(LARGE_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.LARGE",
+    "SizeF(LARGE_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.WIDE_SHORT"
+   ]
+  ]
+ },
+ {
+  "id": "no-fallback",
+  "what": "更新画面がない端末で、端末情報を開かない",
+  "expect": [
+   "iconOpensDeviceInformationWithoutAnUpdateScreen"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "if (tryOpenSettings(Settings.ACTION_DEVICE_INFO_SETTINGS)) {",
+    "if (false) {"
+   ]
+  ]
+ },
+ {
+  "id": "widget-language-stale",
+  "what": "言語を変えてウィジェットをタップしても、読み上げの文が前の言語のまま",
+  "expect": [
+   "widgetStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "            AndroidVersionWidgetProvider.refreshAllWidgets(this)\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "look-invisible-text",
+  "what": "【見た目だけ】ウィジェットの文字が背景と同じ色で見えない",
+  "expect": [],
+  "edits": [
+   [
+    "app/src/main/res/values/colors.xml",
+    "<color name=\"widget_text_primary\">#FF16233A",
+    "<color name=\"widget_text_primary\">#FFF7F9FF"
+   ]
+  ]
+ }
+]

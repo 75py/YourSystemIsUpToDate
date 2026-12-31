@@ -3,6 +3,8 @@ package com.nagopy.android.yoursystemisuptodate.acceptance
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.LocaleList
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,6 +16,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
+import java.net.Socket
+import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -52,8 +57,21 @@ class AcceptanceTest {
     }
 
     @Before
-    fun goHome() {
+    fun startWithAnEmptyHomeScreen() {
+        fold()
         device.wakeUp()
+        device.executeShellCommand("pm clear $LAUNCHER")
+        goHome()
+    }
+
+    @After
+    fun cleanUp() {
+        device.executeShellCommand("pm enable $GOOGLE_PLAY_SERVICES")
+        setLanguage("en-US")
+        fold()
+    }
+
+    private fun goHome() {
         device.executeShellCommand("logcat -c")
         device.pressHome()
         device.waitForIdle()
@@ -111,7 +129,9 @@ class AcceptanceTest {
     @Test
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
-        tap(By.descContains("Opens system update settings"))
+        find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
+        screenshot("placed")
+        tap(ANDROID_WIDGET)
         assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
         screenshot("widget-tapped")
     }
@@ -119,7 +139,63 @@ class AcceptanceTest {
     @Test
     fun googlePlayWidgetOpensPlayUpdate() {
         placeWidget("Google Play update")
+        val installed = instrumentation.context.packageManager.getPackageInfo(PLAY_UPDATE_PACKAGE, 0).versionName
+        find(By.descStartsWith("Google Play system update: $installed. "))
+        screenshot("placed")
         assertOpensPlayUpdate(By.descContains("Opens Google Play system update settings"))
+    }
+
+    @Test
+    fun largerWidgetShowsMore() {
+        placeWidget("Android version")
+        find(ANDROID_WIDGET).longClick()
+        // Drag the right edge of the frame, and then the bottom edge.
+        val small = find(ANDROID_WIDGET).visibleBounds
+        device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
+        find(By.descContains("Build ${Build.ID}. "))
+        screenshot("wide")
+        val wide = find(ANDROID_WIDGET).visibleBounds
+        device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
+        find(
+            By.desc(
+                "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
+                    "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings",
+            ),
+        )
+        device.pressHome()
+        screenshot("large")
+    }
+
+    @Test
+    fun widgetStaysWhenTheDeviceChanges() {
+        placeWidget("Android version")
+        find(ANDROID_WIDGET)
+        unfold()
+        find(ANDROID_WIDGET)
+        screenshot("unfolded")
+        fold()
+        setLanguage("ja-JP")
+        find(By.text("パッチ"))
+        screenshot("japanese")
+        tap(By.descContains("Android ${Build.VERSION.RELEASE}"))
+        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES))
+        goHome()
+        find(By.descContains("システム アップデート設定を開きます"))
+        screenshot("japanese-after-a-tap")
+    }
+
+    /** Some devices have no such screen. Then the app opens the device information and says why. */
+    @Test
+    fun iconOpensDeviceInformationWithoutAnUpdateScreen() {
+        device.executeShellCommand("pm disable-user --user 0 $GOOGLE_PLAY_SERVICES")
+        val icon = appIcon()
+        instrumentation.uiAutomation.executeAndWaitForEvent(
+            { icon.click() },
+            { event -> event.text.any { "Opened device info" in it } },
+            TIMEOUT,
+        )
+        assertOpens(By.pkg(SETTINGS))
+        screenshot("device-information")
     }
 
     private fun openMenu() {
@@ -134,10 +210,20 @@ class AcceptanceTest {
 
     /** The app's icon in the launcher's app list. */
     private fun appIcon(): UiObject2 {
-        device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
         val icon = By.text("System Update Shortcut").clickable(true)
-        if (!device.wait(Until.hasObject(icon), SHORT)) {
+        // Right after it was cleared, the launcher may ignore the first swipe.
+        repeat(3) {
+            device.pressHome()
+            if (!device.wait(Until.hasObject(By.text("Phone")), TIMEOUT)) {
+                // Once, the cleared launcher stayed empty.
+                device.executeShellCommand("am force-stop $LAUNCHER")
+                return@repeat
+            }
+            device.waitForIdle()
+            device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight / 8, 20)
+            if (device.wait(Until.hasObject(icon), SHORT)) return find(icon)
             device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.hasObject(icon))
+            if (device.hasObject(icon)) return find(icon)
         }
         return find(icon)
     }
@@ -151,7 +237,6 @@ class AcceptanceTest {
         tap(By.text("Add"))
         device.pressHome()
         device.waitForIdle()
-        screenshot("placed")
         // The launcher shows a frame for resizing a little later. The first tap would only close it.
         device.pressHome()
         device.waitForIdle()
@@ -178,10 +263,68 @@ class AcceptanceTest {
         find(selector).click()
     }
 
+    /** Closes the device with its hinge, so Android switches to the cover display. */
+    private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
+
+    private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
+
+    private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
+            console.soTimeout = TIMEOUT.toInt()
+            val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
+            console.outputStream.write("auth $token\n$command\nquit\n".toByteArray())
+            console.inputStream.bufferedReader().readText()
+        }
+        assertFalse("The emulator did not $command: $answer", "KO" in answer)
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!expected(device.displaySizeDp.run { minOf(x, y) })) {
+            assertTrue(
+                "The display did not change after $command: ${device.displaySizeDp}, " +
+                    device.executeShellCommand("cmd device_state state"),
+                System.currentTimeMillis() < end,
+            )
+            Thread.sleep(POLL)
+        }
+        // Closing can turn the screen off.
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.waitForIdle()
+    }
+
+    /** Changes the language of the whole device, like a person does in the settings. */
+    private fun setLanguage(tag: String) {
+        val automation = instrumentation.uiAutomation
+        device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
+        automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
+        try {
+            Class.forName("com.android.internal.app.LocalePicker")
+                .getMethod("updateLocales", LocaleList::class.java)
+                .invoke(null, LocaleList.forLanguageTags(tag))
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+        device.waitForIdle()
+    }
+
+    /**
+     * On a busy machine, Android can ask whether to close the home app, and this covers every other screen.
+     * Only for the home app: when the tested app does not respond, the test must fail.
+     */
+    private fun letTheHomeAppContinue() {
+        if (!device.hasObject(By.text("Pixel Launcher isn't responding"))) return
+        device.findObject(By.text("Wait"))?.click()
+        device.waitForIdle()
+    }
+
     private fun find(selector: BySelector): UiObject2 {
-        val found = device.wait(Until.findObject(selector), TIMEOUT)
+        val end = System.currentTimeMillis() + TIMEOUT
+        var found: UiObject2?
+        do {
+            letTheHomeAppContinue() // Android can ask at any moment.
+            found = device.wait(Until.findObject(selector), SHORT)
+        } while (found == null && System.currentTimeMillis() < end)
         assertNotNull("Not on the screen: $selector", found)
-        return found
+        return found!!
     }
 
     /** The screen must open and stay: a screen that closes at once is a failure for the person. */
@@ -217,6 +360,8 @@ class AcceptanceTest {
     }
 
     private fun screenshot(step: String) {
+        // The same status bar each time, so that the screenshots of two runs can be compared.
+        for (demo in STATUS_BAR) device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $demo")
         device.waitForIdle()
         Thread.sleep(SETTLE) // Rotation, switches and tiles are drawn a little later.
         val file = output("%02d-%s.png".format(++shots, step))
@@ -235,12 +380,25 @@ class AcceptanceTest {
         const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
         const val APP = "com.nagopy.android.yoursystemisuptodate"
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
+        const val LAUNCHER = "com.google.android.apps.nexuslauncher"
         const val PLAY_STORE = "com.android.vending"
+        const val PLAY_UPDATE_PACKAGE = "com.google.android.modulemetadata"
+        val ANDROID_WIDGET: BySelector = By.descContains("Opens system update settings")
         val PLAY_UPDATE_ACTIONS =
             listOf("android.settings.MODULE_UPDATE_VERSIONS", "android.settings.MODULE_UPDATE_SETTINGS")
         const val SETTINGS = "com.android.settings"
         const val SETTLE = 1_500L
         const val SHORT = 3_000L
         const val TIMEOUT = 20_000L
+        const val POLL = 500L
+        const val INNER_WIDTH_DP = 600
+        const val CONSOLE_PORT = 5554
+        val STATUS_BAR = listOf(
+            "enter",
+            "clock -e hhmm 1200",
+            "network -e wifi show -e level 4 -e fully true -e mobile hide",
+            "battery -e level 100 -e plugged false",
+            "notifications -e visible false",
+        )
     }
 }
