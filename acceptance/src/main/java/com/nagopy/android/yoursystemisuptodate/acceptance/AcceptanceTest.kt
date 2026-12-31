@@ -1,5 +1,6 @@
 package com.nagopy.android.yoursystemisuptodate.acceptance
 
+import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -181,7 +182,10 @@ class AcceptanceTest {
         setLanguage("ja-JP")
         find(By.text("パッチ"))
         screenshot("japanese")
-        tap(By.descContains("Android ${Build.VERSION.RELEASE}"))
+        val openUpdates = { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
+        openUpdates()
+        // After a language change, Google Play services once ended its own process and so this screen.
+        if (!staysOpen(By.pkg(GOOGLE_PLAY_SERVICES))) openUpdates()
         assertOpens(By.pkg(GOOGLE_PLAY_SERVICES))
         goHome()
         find(By.descContains("システム アップデート設定を開きます"))
@@ -379,18 +383,27 @@ class AcceptanceTest {
     }
 
     /**
-     * The test keeps a copy of what is on the screen. On Android 12, a widget once showed its text, but the
-     * copy did not have its description, even after a minute. Setting the service again empties the copy.
+     * The test keeps a copy of what is on the screen. On Android 12, the copy twice lacked the description of
+     * a widget, even after a minute and after emptying it. Another connection to the screen did see it.
      */
     private fun forgetTheScreen() {
+        if (Build.VERSION.SDK_INT < 36) {
+            // Other flags end the connection. The next use of the screen connects again.
+            instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        }
         instrumentation.uiAutomation.serviceInfo = instrumentation.uiAutomation.serviceInfo
     }
 
     /** The screen must open and stay: a screen that closes at once is a failure for the person. */
     private fun assertOpens(screen: BySelector) {
         find(screen)
+        assertTrue("The screen closed again: $screen", staysOpen(screen))
+    }
+
+    private fun staysOpen(screen: BySelector): Boolean {
+        if (!device.wait(Until.hasObject(screen), TIMEOUT)) return false
         Thread.sleep(SHORT)
-        assertTrue("The screen closed again: $screen", device.hasObject(screen))
+        return device.hasObject(screen)
     }
 
     /**
