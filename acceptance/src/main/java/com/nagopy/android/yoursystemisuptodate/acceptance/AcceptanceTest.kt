@@ -233,32 +233,51 @@ class AcceptanceTest {
     }
 
     private fun placeWidget(name: String) {
+        val label = By.text(name)
+        openWidgetPicker()
+        if (Build.VERSION.SDK_INT >= 36) {
+            tap(label)
+            screenshot("picker")
+            tap(By.text("Add"))
+            finishPlacing()
+            return
+        }
+        showInOlderPicker(label)
+        screenshot("picker")
+        dragFromOlderPicker(label)
+        // The older home app sometimes misses the start of the drag, and nothing is added.
+        if (!device.wait(Until.hasObject(By.descContains("update settings")), SHORT)) {
+            openWidgetPicker()
+            showInOlderPicker(label)
+            dragFromOlderPicker(label)
+        }
+    }
+
+    private fun openWidgetPicker() {
         appIcon().longClick()
         // The home app sometimes misses the first one.
         if (!device.wait(Until.hasObject(By.text("Widgets")), SHORT)) appIcon().longClick()
         tap(By.text("Widgets"))
-        val label = By.text(name)
-        if (Build.VERSION.SDK_INT < 36) {
-            // The older home app has no button for this, and may show the first widgets only.
-            repeat(3) {
-                if (!device.wait(Until.hasObject(label), TIMEOUT / 2)) {
-                    device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight * 5 / 8, 20)
-                }
+    }
+
+    /** The older home app may show the first widgets only. */
+    private fun showInOlderPicker(label: BySelector) {
+        repeat(3) {
+            if (!device.wait(Until.hasObject(label), TIMEOUT / 2)) {
+                device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight * 5 / 8, 20)
             }
-            screenshot("picker")
-            // The picture above the name is what can be dragged.
-            val top = find(label).visibleBounds.top
-            val from = device.findObjects(By.longClickable(true)).map { it.visibleBounds }.filter { it.centerY() < top }.maxBy { it.centerY() }
-            device.executeShellCommand(
-                "input draganddrop ${from.centerX()} ${from.centerY()} ${device.displayWidth / 2} ${device.displayHeight / 2} 2000",
-            )
-            Thread.sleep(SHORT) // Adding it takes a moment.
-            finishPlacing()
-            return
         }
-        tap(label)
-        screenshot("picker")
-        tap(By.text("Add"))
+        device.waitForIdle() // The list may still move.
+    }
+
+    /** The older home app has no button for adding a widget. The picture above its name is what can be dragged. */
+    private fun dragFromOlderPicker(label: BySelector) {
+        val top = find(label).visibleBounds.top
+        val from = device.findObjects(By.longClickable(true)).map { it.visibleBounds }.filter { it.centerY() < top }.maxBy { it.centerY() }
+        device.executeShellCommand(
+            "input draganddrop ${from.centerX()} ${from.centerY()} ${device.displayWidth / 2} ${device.displayHeight / 2} 2000",
+        )
+        Thread.sleep(SHORT) // Adding it takes a moment.
         finishPlacing()
     }
 
