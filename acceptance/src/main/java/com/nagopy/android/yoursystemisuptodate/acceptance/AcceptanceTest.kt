@@ -82,6 +82,7 @@ class AcceptanceTest {
         }
     }
 
+    @OldestAndroid
     @Test
     fun iconOpensSystemUpdate() {
         appIcon().click()
@@ -89,6 +90,7 @@ class AcceptanceTest {
         screenshot("system-update")
     }
 
+    @OldestAndroid
     @Test
     fun longPressOffersPlayUpdateAndPrivacyPolicy() {
         openMenu()
@@ -126,6 +128,7 @@ class AcceptanceTest {
         screenshot("privacy-policy")
     }
 
+    @OldestAndroid
     @Test
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
@@ -136,6 +139,7 @@ class AcceptanceTest {
         screenshot("widget-tapped")
     }
 
+    @OldestAndroid
     @Test
     fun googlePlayWidgetOpensPlayUpdate() {
         placeWidget("Google Play update")
@@ -214,7 +218,7 @@ class AcceptanceTest {
         // Right after it was cleared, the launcher may ignore the first swipe.
         repeat(3) {
             device.pressHome()
-            if (!device.wait(Until.hasObject(By.text("Phone")), TIMEOUT)) {
+            if (!device.wait(Until.hasObject(By.text("Gmail")), TIMEOUT)) {
                 // Once, the cleared launcher stayed empty.
                 device.executeShellCommand("am force-stop $LAUNCHER")
                 return@repeat
@@ -229,12 +233,55 @@ class AcceptanceTest {
     }
 
     private fun placeWidget(name: String) {
-        appIcon().longClick()
-        tap(By.text("Widgets"))
         val label = By.text(name)
-        tap(label)
+        openWidgetPicker()
+        if (Build.VERSION.SDK_INT >= 36) {
+            tap(label)
+            screenshot("picker")
+            tap(By.text("Add"))
+            finishPlacing()
+            return
+        }
+        showInOlderPicker(label)
         screenshot("picker")
-        tap(By.text("Add"))
+        dragFromOlderPicker(label)
+        // The older home app sometimes misses the start of the drag, and nothing is added.
+        if (!device.wait(Until.hasObject(By.descContains("update settings")), SHORT)) {
+            openWidgetPicker()
+            showInOlderPicker(label)
+            dragFromOlderPicker(label)
+        }
+    }
+
+    private fun openWidgetPicker() {
+        appIcon().longClick()
+        // The home app sometimes misses the first one.
+        if (!device.wait(Until.hasObject(By.text("Widgets")), SHORT)) appIcon().longClick()
+        tap(By.text("Widgets"))
+    }
+
+    /** The older home app may show the first widgets only. */
+    private fun showInOlderPicker(label: BySelector) {
+        repeat(3) {
+            if (!device.wait(Until.hasObject(label), TIMEOUT / 2)) {
+                device.swipe(device.displayWidth / 2, device.displayHeight * 3 / 4, device.displayWidth / 2, device.displayHeight * 5 / 8, 20)
+            }
+        }
+        device.waitForIdle() // The list may still move.
+    }
+
+    /** The older home app has no button for adding a widget. The picture above its name is what can be dragged. */
+    private fun dragFromOlderPicker(label: BySelector) {
+        val top = find(label).visibleBounds.top
+        val from = device.findObjects(By.longClickable(true)).map { it.visibleBounds }.filter { it.centerY() < top }.maxBy { it.centerY() }
+        device.executeShellCommand(
+            "input draganddrop ${from.centerX()} ${from.centerY()} ${device.displayWidth / 2} ${device.displayHeight / 2} 2000",
+        )
+        Thread.sleep(SHORT) // Adding it takes a moment.
+        finishPlacing()
+    }
+
+    private fun finishPlacing() {
         device.pressHome()
         device.waitForIdle()
         // The launcher shows a frame for resizing a little later. The first tap would only close it.
@@ -269,6 +316,7 @@ class AcceptanceTest {
     private fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
 
     private fun moveHinge(command: String, expected: (Int) -> Boolean) {
+        if (Build.VERSION.SDK_INT < 36) return // The emulator with the oldest Android is no foldable.
         val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
             console.soTimeout = TIMEOUT.toInt()
             val token = device.executeShellCommand("cat /data/local/tmp/console-token").trim()
@@ -293,6 +341,7 @@ class AcceptanceTest {
 
     /** Changes the language of the whole device, like a person does in the settings. */
     private fun setLanguage(tag: String) {
+        if (instrumentation.context.resources.configuration.locales.toLanguageTags() == tag) return
         val automation = instrumentation.uiAutomation
         device.executeShellCommand("appops set ${instrumentation.context.packageName} WRITE_SETTINGS allow")
         automation.adoptShellPermissionIdentity("android.permission.CHANGE_CONFIGURATION", "android.permission.WRITE_SETTINGS")
@@ -370,8 +419,7 @@ class AcceptanceTest {
 
     /** Gradle copies this directory to acceptance/build/outputs. */
     private fun output(name: String): File {
-        @Suppress("DEPRECATION")
-        val dir = File(instrumentation.context.externalMediaDirs.first(), "additional_test_output")
+        val dir = File(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")!!)
         dir.mkdirs()
         return File(dir, "${testName.methodName}-$name")
     }
@@ -402,3 +450,6 @@ class AcceptanceTest {
         )
     }
 }
+
+/** The test also runs on the oldest Android that the emulator can start. The others run on Android 16 only. */
+annotation class OldestAndroid

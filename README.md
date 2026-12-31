@@ -60,6 +60,10 @@ also after folding the device and changing its language.
 and for `main`. The latest results, with a screenshot of each step, are in the
 [acceptance-results](https://github.com/75py/YourSystemIsUpToDate/tree/acceptance-results) branch.
 
+The main tests, marked with `@OldestAndroid`, also run on Android 12, for `main` and when the tests
+change ([workflow](.github/workflows/acceptance-oldest.yml),
+[results](https://github.com/75py/YourSystemIsUpToDate/tree/acceptance-results-oldest)).
+
 [CHECKLIST.md](acceptance/CHECKLIST.md) (in Japanese) lists what the app should do and which test
 checks it. The results page shows it with the results, and which screens changed since the last
 passing run on `main`. A change on a screen does not fail the run.
@@ -99,6 +103,13 @@ Before release, check on a Google Play-enabled device:
 ## Download
 
 https://play.google.com/store/apps/details?id=com.nagopy.android.yoursystemisuptodate
+
+## No network access
+
+Shortcut to System Update must not have the `INTERNET` permission, so it cannot connect to the network by itself.
+Libraries can add the permission without anyone noticing, so the acceptance tests run
+`scripts/check-no-internet.sh` on the release build and fail when it is there.
+Only the separate test app in `acceptance/` has it, to fold the emulator. That app is never published.
 
 ## Age signal (California)
 
