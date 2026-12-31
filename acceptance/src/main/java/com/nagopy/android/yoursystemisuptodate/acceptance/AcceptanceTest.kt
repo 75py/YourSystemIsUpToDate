@@ -246,6 +246,7 @@ class AcceptanceTest {
         screenshot("picker")
         dragFromOlderPicker(label)
         // The older home app sometimes misses the start of the drag, and nothing is added.
+        forgetTheScreen()
         if (!device.wait(Until.hasObject(By.descContains("update settings")), SHORT)) {
             openWidgetPicker()
             showInOlderPicker(label)
@@ -371,9 +372,18 @@ class AcceptanceTest {
         do {
             letTheHomeAppContinue() // Android can ask at any moment.
             found = device.wait(Until.findObject(selector), SHORT)
+            if (found == null) forgetTheScreen()
         } while (found == null && System.currentTimeMillis() < end)
         assertNotNull("Not on the screen: $selector", found)
         return found!!
+    }
+
+    /**
+     * The test keeps a copy of what is on the screen. On Android 12, a widget once showed its text, but the
+     * copy did not have its description, even after a minute. Setting the service again empties the copy.
+     */
+    private fun forgetTheScreen() {
+        instrumentation.uiAutomation.serviceInfo = instrumentation.uiAutomation.serviceInfo
     }
 
     /** The screen must open and stay: a screen that closes at once is a failure for the person. */

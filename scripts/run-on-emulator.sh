@@ -52,7 +52,7 @@ trap '"$adb" emu kill > /dev/null 2>&1 || true' EXIT
 
 for _ in $(seq 150); do
   if ! kill -0 $! 2> /dev/null; then break; fi
-  booted=$("$adb" shell getprop sys.boot_completed 2> /dev/null || true)
+  booted=$(timeout 10 "$adb" shell getprop sys.boot_completed 2> /dev/null || true)
   if [ "$booted" = 1 ]; then break; fi
   sleep 2
 done
@@ -63,19 +63,34 @@ if [ "${booted:-}" != 1 ]; then
 fi
 # The system can restart shortly after the first start.
 sleep 20
-"$adb" wait-for-device shell 'while ! service check package | grep -q ": found"; do sleep 2; done'
-"$adb" logcat -b crash -d | tail -40
+# Any command can also hang when the connection breaks at that moment.
+for _ in $(seq 30); do
+  if timeout 10 "$adb" shell service check package | grep ": found"; then break; fi
+  sleep 2
+done
+timeout 30 "$adb" logcat -b crash -d | tail -40 || true
+# Shortly after the start, a command can still fail for no lasting reason.
+patiently() {
+  for _ in 1 2 3 4 5; do
+    if timeout 30 "$adb" "$@"; then return; fi
+    echo "Failed, trying again: adb $*"
+    sleep 5
+  done
+  return 1
+}
 # The tests fold the device through the emulator's console, which asks for this token.
-"$adb" push "$HOME/.emulator_console_auth_token" /data/local/tmp/console-token
-"$adb" shell chmod 644 /data/local/tmp/console-token
+patiently push "$HOME/.emulator_console_auth_token" /data/local/tmp/console-token
+patiently shell chmod 644 /data/local/tmp/console-token
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-  "$adb" shell settings put global "$scale" 0
+  patiently shell settings put global "$scale" 0
 done
 # Lets the tests show the same status bar in every screenshot.
-"$adb" shell settings put global sysui_demo_allowed 1
-"$adb" shell settings put secure notification_badging 0
+patiently shell settings put global sysui_demo_allowed 1
+patiently shell settings put secure notification_badging 0
+# The demo mode sometimes leaves icons of notifications in the status bar. Android 8.0 cannot hide them.
+"$adb" shell cmd statusbar send-disable-flag notification-icons || true
 # Lets the tests change the language of the device.
-"$adb" shell settings put global hidden_api_policy 1
+patiently shell settings put global hidden_api_policy 1
 if ! "$@"; then
   echo "What crashed on the device:"
   timeout 30 "$adb" logcat -b crash -d | tail -60 || true
