@@ -1,5 +1,6 @@
 package com.nagopy.android.yoursystemisuptodate.acceptance
 
+import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -382,10 +383,14 @@ class AcceptanceTest {
     }
 
     /**
-     * The test keeps a copy of what is on the screen. On Android 12, a widget once showed its text, but the
-     * copy did not have its description, even after a minute. Setting the service again empties the copy.
+     * The test keeps a copy of what is on the screen. On Android 12, the copy twice lacked the description of
+     * a widget, even after a minute and after emptying it. Another connection to the screen did see it.
      */
     private fun forgetTheScreen() {
+        if (Build.VERSION.SDK_INT < 36) {
+            // Other flags end the connection. The next use of the screen connects again.
+            instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        }
         instrumentation.uiAutomation.serviceInfo = instrumentation.uiAutomation.serviceInfo
     }
 
