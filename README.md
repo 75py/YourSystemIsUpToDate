@@ -104,6 +104,13 @@ Before release, check on a Google Play-enabled device:
 
 https://play.google.com/store/apps/details?id=com.nagopy.android.yoursystemisuptodate
 
+## No network access
+
+Shortcut to System Update must not have the `INTERNET` permission, so it cannot connect to the network by itself.
+Libraries can add the permission without anyone noticing, so the acceptance tests run
+`scripts/check-no-internet.sh` on the release build and fail when it is there.
+Only the separate test app in `acceptance/` has it, to fold the emulator. That app is never published.
+
 ## Age signal (California)
 
 This app asks Google Play for the user's age range at launch, because California's
