@@ -3,6 +3,7 @@ package com.nagopy.android.yoursystemisuptodate.acceptance
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
@@ -86,8 +87,7 @@ class AcceptanceTest {
     @OldestAndroid
     @Test
     fun iconOpensSystemUpdate() {
-        appIcon().click()
-        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
+        assertOpensSystemUpdate { appIcon().click() }
         screenshot("system-update")
     }
 
@@ -135,8 +135,7 @@ class AcceptanceTest {
         placeWidget("Android version")
         find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
         screenshot("placed")
-        tap(ANDROID_WIDGET)
-        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
+        assertOpensSystemUpdate { tap(ANDROID_WIDGET) }
         screenshot("widget-tapped")
     }
 
@@ -153,28 +152,25 @@ class AcceptanceTest {
     @Test
     fun largerWidgetShowsMore() {
         placeWidget("Android version")
-        find(ANDROID_WIDGET).longClick()
-        // Drag the right edge of the frame, and then the bottom edge.
-        val small = find(ANDROID_WIDGET).visibleBounds
-        device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
-        find(By.descContains("Build ${Build.ID}. "))
+        widenAndroidWidget()
         screenshot("wide")
-        val wide = find(ANDROID_WIDGET).visibleBounds
-        device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
+        resizeAndroidWidget { wide ->
+            device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
+        }
         find(
             By.desc(
                 "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
                     "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings",
             ),
         )
-        device.pressHome()
         screenshot("large")
     }
 
     @Test
     fun widgetStaysWhenTheDeviceChanges() {
         placeWidget("Android version")
-        find(ANDROID_WIDGET)
+        // The smallest size may have no room for the words that change with the language.
+        widenAndroidWidget()
         unfold()
         find(ANDROID_WIDGET)
         screenshot("unfolded")
@@ -182,11 +178,7 @@ class AcceptanceTest {
         setLanguage("ja-JP")
         find(By.text("パッチ"))
         screenshot("japanese")
-        val openUpdates = { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
-        openUpdates()
-        // After a language change, Google Play services once ended its own process and so this screen.
-        if (!staysOpen(By.pkg(GOOGLE_PLAY_SERVICES))) openUpdates()
-        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES))
+        assertOpensSystemUpdate(By.pkg(GOOGLE_PLAY_SERVICES)) { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
         goHome()
         find(By.descContains("システム アップデート設定を開きます"))
         screenshot("japanese-after-a-tap")
@@ -195,6 +187,8 @@ class AcceptanceTest {
     /** Some devices have no such screen. Then the app opens the device information and says why. */
     @Test
     fun iconOpensDeviceInformationWithoutAnUpdateScreen() {
+        // Let the cleared launcher show its icons first. Stopping Google Play services could slow it down.
+        appIcon()
         device.executeShellCommand("pm disable-user --user 0 $GOOGLE_PLAY_SERVICES")
         val icon = appIcon()
         instrumentation.uiAutomation.executeAndWaitForEvent(
@@ -220,10 +214,11 @@ class AcceptanceTest {
     private fun appIcon(): UiObject2 {
         val icon = By.text("System Update Shortcut").clickable(true)
         // Right after it was cleared, the launcher may ignore the first swipe.
-        repeat(3) {
+        repeat(5) {
             device.pressHome()
-            if (!device.wait(Until.hasObject(By.text("Gmail")), TIMEOUT)) {
-                // Once, the cleared launcher stayed empty.
+            if (!device.wait(Until.hasObject(By.text("Gmail")), 2 * TIMEOUT)) {
+                // The cleared launcher can stay empty, mostly in the first test after the emulator started.
+                // Stopping it too early only makes it start over.
                 device.executeShellCommand("am force-stop $LAUNCHER")
                 return@repeat
             }
@@ -242,7 +237,8 @@ class AcceptanceTest {
         if (Build.VERSION.SDK_INT >= 36) {
             tap(label)
             screenshot("picker")
-            tap(By.text("Add"))
+            // The button shows "Add", but since Android 17 it only has this description.
+            tap(By.desc("Add $name widget"))
             finishPlacing()
             return
         }
@@ -256,6 +252,29 @@ class AcceptanceTest {
             showInOlderPicker(label)
             dragFromOlderPicker(label)
         }
+    }
+
+    private fun widenAndroidWidget() {
+        resizeAndroidWidget { small ->
+            device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
+        }
+        find(By.descContains("Build ${Build.ID}. "))
+    }
+
+    /** Drags an edge of the frame that a long press shows. Since Android 17, the test cannot see the widget meanwhile. */
+    private fun resizeAndroidWidget(dragFrom: (Rect) -> Unit) {
+        val widget = find(ANDROID_WIDGET)
+        val bounds = widget.visibleBounds
+        widget.longClick()
+        // The frame comes with a menu, which hides the frame from the test. Sometimes only the frame is there.
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!device.hasObject(By.text("Remove")) && !device.hasObject(By.desc("Right resize handle"))) {
+            assertTrue("The widget cannot be resized", System.currentTimeMillis() < end)
+            letTheHomeAppContinue()
+            Thread.sleep(POLL)
+        }
+        dragFrom(bounds)
+        finishPlacing() // Closes the frame.
     }
 
     private fun openWidgetPicker() {
@@ -371,6 +390,12 @@ class AcceptanceTest {
     }
 
     private fun find(selector: BySelector): UiObject2 {
+        val found = findOrNull(selector)
+        assertNotNull("Not on the screen: $selector", found)
+        return found!!
+    }
+
+    private fun findOrNull(selector: BySelector): UiObject2? {
         val end = System.currentTimeMillis() + TIMEOUT
         var found: UiObject2?
         do {
@@ -378,8 +403,7 @@ class AcceptanceTest {
             found = device.wait(Until.findObject(selector), SHORT)
             if (found == null) forgetTheScreen()
         } while (found == null && System.currentTimeMillis() < end)
-        assertNotNull("Not on the screen: $selector", found)
-        return found!!
+        return found
     }
 
     /**
@@ -398,6 +422,29 @@ class AcceptanceTest {
     private fun assertOpens(screen: BySelector) {
         find(screen)
         assertTrue("The screen closed again: $screen", staysOpen(screen))
+    }
+
+    /**
+     * The screen belongs to Google Play services. It closes when they end their own process, which happened after
+     * a language change, or when the Play Store updates them. Only then, open it again.
+     */
+    private fun assertOpensSystemUpdate(
+        screen: BySelector = By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"),
+        open: () -> Unit,
+    ) {
+        repeat(2) {
+            open()
+            if (findOrNull(screen) != null && staysOpen(screen)) return
+            val log = device.executeShellCommand("logcat -d -s ActivityTaskManager")
+            val closedByAndroid = log.lines().any {
+                "PackageUpdateActivity" in it || ("Force removing" in it && "$GOOGLE_PLAY_SERVICES/" in it)
+            }
+            assertTrue("The screen did not open and stay: $screen", closedByAndroid)
+            device.pressHome()
+            device.waitForIdle()
+        }
+        open()
+        assertOpens(screen)
     }
 
     private fun staysOpen(screen: BySelector): Boolean {
@@ -474,5 +521,5 @@ class AcceptanceTest {
     }
 }
 
-/** The test also runs on the oldest Android that the emulator can start. The others run on Android 16 only. */
+/** The test also runs on the oldest Android that the emulator can start. The others run on Android 17 only. */
 annotation class OldestAndroid
