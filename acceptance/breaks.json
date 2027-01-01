@@ -108,8 +108,8 @@
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
-    "SizeF(LARGE_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.LARGE",
-    "SizeF(LARGE_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.WIDE_SHORT"
+    "SizeF(LARGE_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.LARGE",
+    "SizeF(LARGE_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.WIDE_SHORT"
    ],
    [
     "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
@@ -133,20 +133,6 @@
   ]
  },
  {
-  "id": "widget-language-stale",
-  "what": "言語を変えてウィジェットをタップしても、読み上げの文が前の言語のまま",
-  "expect": [
-   "widgetStaysWhenTheDeviceChanges"
-  ],
-  "edits": [
-   [
-    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
-    "            AndroidVersionWidgetProvider.refreshAllWidgets(this)\n",
-    ""
-   ]
-  ]
- },
- {
   "id": "look-invisible-text",
   "what": "【見た目だけ】ウィジェットの文字が背景と同じ色で見えない",
   "expect": [],
@@ -155,6 +141,34 @@
     "app/src/main/res/values/colors.xml",
     "<color name=\"widget_text_primary\">#FF16233A",
     "<color name=\"widget_text_primary\">#FFF7F9FF"
+   ]
+  ]
+ },
+ {
+  "id": "description-keeps-the-old-language",
+  "what": "端末の言語を変えても、ウィジェットの読み上げが前の言語のまま残る",
+  "expect": [
+   "widgetStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
+    "        if (intent.action == Intent.ACTION_LOCALE_CHANGED) refreshAllWidgets(context)\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "id": "default-size-shows-the-version-only",
+  "what": "標準サイズのウィジェットに、パッチの日付とビルド番号が出ない",
+  "expect": [
+   "androidVersionWidgetOpensSystemUpdate"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetLayout.kt",
+    "Float = 100f * ",
+    "Float = 110f * "
    ]
   ]
  }

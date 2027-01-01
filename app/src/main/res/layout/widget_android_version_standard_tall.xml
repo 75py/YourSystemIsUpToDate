@@ -63,14 +63,13 @@
 
             <TextView
                 android:id="@+id/widget_security_patch"
-                style="@style/AndroidVersionWidgetText.Value"
+                style="@style/AndroidVersionWidgetText.Value.Metadata"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/widget_metadata_height"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="4dp"
-                android:layout_toEndOf="@id/widget_security_patch_label"
-                android:textSize="13sp" />
+                android:layout_toEndOf="@id/widget_security_patch_label" />
 
         </RelativeLayout>
 
@@ -92,14 +91,13 @@
 
             <TextView
                 android:id="@+id/widget_build_id"
-                style="@style/AndroidVersionWidgetText.Value"
+                style="@style/AndroidVersionWidgetText.Value.Metadata"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/widget_metadata_height"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:layout_marginStart="4dp"
-                android:layout_toEndOf="@id/widget_build_id_label"
-                android:textSize="13sp" />
+                android:layout_toEndOf="@id/widget_build_id_label" />
 
         </RelativeLayout>
 

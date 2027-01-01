@@ -22,9 +22,9 @@
 
 | 番号 | 操作 | こうなるべき | 確認 | 試験と画面 |
 | --- | --- | --- | --- | --- |
-| 7 | 「Android version」をホーム画面に置く | 端末のAndroidのバージョンが表示される | 自動 | `androidVersionWidgetOpensSystemUpdate` 02 |
+| 7 | 「Android version」をホーム画面に置く | 端末のAndroidのバージョンと、高さが足りればセキュリティパッチの日付とビルド番号が表示される | 自動 | `androidVersionWidgetOpensSystemUpdate` 02 |
 | 8 | 「Android version」をタップする | システム更新の画面が開く | 自動 | `androidVersionWidgetOpensSystemUpdate` 03 |
-| 9 | 「Android version」を大きくする | セキュリティパッチの日付、ビルド番号、APIレベルも表示される | 自動 | `largerWidgetShowsMore` 02 03 |
+| 9 | 「Android version」を大きくする | セキュリティパッチの日付、ビルド番号、APIレベルがすべて表示される | 自動 | `largerWidgetShowsMore` 02 03 |
 | 10 | 「Google Play update」をホーム画面に置く | 端末に適用済みの、Google Playシステム アップデートの日付が表示される | 自動 | `googlePlayWidgetOpensPlayUpdate` 02 |
 | 11 | 「Google Play update」をタップする | Google Playシステム アップデートの画面が開く | 実機 | なし |
 | 12 | その画面がない端末で「Google Play update」をタップする | 開けないことを知らせるメッセージが表示される | 自動 | `googlePlayWidgetOpensPlayUpdate` 03 |
@@ -40,4 +40,4 @@
 | 番号 | 操作 | こうなるべき | 確認 | 試験と画面 |
 | --- | --- | --- | --- | --- |
 | 14 | 折りたたみ端末を開く | ウィジェットが消えずに表示される | 自動 | `widgetStaysWhenTheDeviceChanges` 02 |
-| 15 | 端末の言語を日本語に変える | ウィジェットの表示が日本語になり、タップするとシステム更新の画面が開く | 自動 | `widgetStaysWhenTheDeviceChanges` 03 04 |
+| 15 | 端末の言語を日本語に変える | ウィジェットの表示と読み上げ用の説明が日本語になり、タップするとシステム更新の画面が開く | 自動 | `widgetStaysWhenTheDeviceChanges` 03 04 |
