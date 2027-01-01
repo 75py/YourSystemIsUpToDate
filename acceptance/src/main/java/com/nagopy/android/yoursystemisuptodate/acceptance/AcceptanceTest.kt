@@ -193,6 +193,8 @@ class AcceptanceTest {
     /** Some devices have no such screen. Then the app opens the device information and says why. */
     @Test
     fun iconOpensDeviceInformationWithoutAnUpdateScreen() {
+        // Without Google Play services, a cleared launcher can take over 20 seconds to show its icons, so let it load first.
+        appIcon()
         device.executeShellCommand("pm disable-user --user 0 $GOOGLE_PLAY_SERVICES")
         val icon = appIcon()
         instrumentation.uiAutomation.executeAndWaitForEvent(
@@ -220,8 +222,8 @@ class AcceptanceTest {
         // Right after it was cleared, the launcher may ignore the first swipe.
         repeat(3) {
             device.pressHome()
-            if (!device.wait(Until.hasObject(By.text("Gmail")), TIMEOUT)) {
-                // Once, the cleared launcher stayed empty.
+            if (!device.wait(Until.hasObject(By.text("Gmail")), 2 * TIMEOUT)) {
+                // Once, the cleared launcher stayed empty. Stopping it too early only makes it start over.
                 device.executeShellCommand("am force-stop $LAUNCHER")
                 return@repeat
             }
