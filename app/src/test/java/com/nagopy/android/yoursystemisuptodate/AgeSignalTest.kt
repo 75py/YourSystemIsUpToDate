@@ -21,22 +21,56 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(RobolectricTestRunner::class)
 class AgeSignalTest {
 
+    private val features = TaskCompletionSource<ApplicableAgeFeaturesResult>()
+    private val access = TaskCompletionSource<AgeSignalsAccessResult>()
+    private val calls = mutableListOf<String>()
+    private val manager = object : AgeSignalsManager {
+        override fun getApplicableAgeFeatures(request: ApplicableAgeFeaturesRequest) =
+            features.task.also { calls += "features" }
+
+        override fun requestAgeSignalsAccess(request: AgeSignalsAccessRequest) =
+            access.task.also { calls += "access" }
+
+        override fun checkAgeSignals(request: AgeSignalsRequest) =
+            TaskCompletionSource<AgeSignalsResult>().task.also { calls += "check" }
+    }
+
+    @Test
+    fun requestsNothingWhereSharingIsNotMandatory() {
+        features.setResult(ApplicableAgeFeaturesResult.builder().setFeatures(emptySet()).build())
+        request()
+        assertEquals(listOf("features"), calls)
+    }
+
+    @Test
+    fun stopsWhenTheSignalIsNotShared() {
+        features.setResult(mandatorySharing())
+        access.setResult(
+            AgeSignalsAccessResult.builder().setAgeSignalsStatus(AgeSignalsStatus.VERIFICATION_REQUIRED).build(),
+        )
+        request()
+        assertEquals(listOf("features", "access"), calls)
+    }
+
+    @Test
+    fun ignoresFailures() {
+        features.setException(IllegalStateException("No Play Store"))
+        request()
+        assertEquals(listOf("features"), calls)
+    }
+
+    private fun request() {
+        requestAgeSignal(Robolectric.buildActivity(Activity::class.java).get(), manager)
+        repeat(5) { ShadowLooper.idleMainLooper() }
+    }
+
+    private fun mandatorySharing() = ApplicableAgeFeaturesResult.builder()
+        .setFeatures(setOf(ApplicableAgeFeature.MANDATORY_SHARING))
+        .build()
+
     /** StartActivity finishes at once, so every answer arrives after it is gone. */
     @Test
     fun completesAfterTheActivityIsDestroyed() {
-        val features = TaskCompletionSource<ApplicableAgeFeaturesResult>()
-        val access = TaskCompletionSource<AgeSignalsAccessResult>()
-        val calls = mutableListOf<String>()
-        val manager = object : AgeSignalsManager {
-            override fun getApplicableAgeFeatures(request: ApplicableAgeFeaturesRequest) =
-                features.task.also { calls += "features" }
-
-            override fun requestAgeSignalsAccess(request: AgeSignalsAccessRequest) =
-                access.task.also { calls += "access" }
-
-            override fun checkAgeSignals(request: AgeSignalsRequest) =
-                TaskCompletionSource<AgeSignalsResult>().task.also { calls += "check" }
-        }
         val controller = Robolectric.buildActivity(Activity::class.java).create()
 
         requestAgeSignal(controller.get(), manager)
@@ -45,11 +79,7 @@ class AgeSignalTest {
         ShadowLooper.idleMainLooper()
         assertEquals(listOf("features"), calls)
 
-        features.setResult(
-            ApplicableAgeFeaturesResult.builder()
-                .setFeatures(setOf(ApplicableAgeFeature.MANDATORY_SHARING))
-                .build(),
-        )
+        features.setResult(mandatorySharing())
         ShadowLooper.idleMainLooper()
         assertEquals(listOf("features", "access"), calls)
 
