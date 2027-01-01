@@ -87,8 +87,7 @@ class AcceptanceTest {
     @OldestAndroid
     @Test
     fun iconOpensSystemUpdate() {
-        appIcon().click()
-        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
+        assertOpensSystemUpdate { appIcon().click() }
         screenshot("system-update")
     }
 
@@ -136,8 +135,7 @@ class AcceptanceTest {
         placeWidget("Android version")
         find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
         screenshot("placed")
-        tap(ANDROID_WIDGET)
-        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"))
+        assertOpensSystemUpdate { tap(ANDROID_WIDGET) }
         screenshot("widget-tapped")
     }
 
@@ -180,11 +178,7 @@ class AcceptanceTest {
         setLanguage("ja-JP")
         find(By.text("パッチ"))
         screenshot("japanese")
-        val openUpdates = { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
-        openUpdates()
-        // After a language change, Google Play services once ended its own process and so this screen.
-        if (!staysOpen(By.pkg(GOOGLE_PLAY_SERVICES))) openUpdates()
-        assertOpens(By.pkg(GOOGLE_PLAY_SERVICES))
+        assertOpensSystemUpdate(By.pkg(GOOGLE_PLAY_SERVICES)) { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
         goHome()
         find(By.descContains("システム アップデート設定を開きます"))
         screenshot("japanese-after-a-tap")
@@ -271,7 +265,13 @@ class AcceptanceTest {
         val widget = find(ANDROID_WIDGET)
         val bounds = widget.visibleBounds
         widget.longClick()
-        find(By.text("Remove"))
+        // The frame comes with a menu, which hides the frame from the test. Sometimes only the frame is there.
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!device.hasObject(By.text("Remove")) && !device.hasObject(By.desc("Right resize handle"))) {
+            assertTrue("The widget cannot be resized", System.currentTimeMillis() < end)
+            letTheHomeAppContinue()
+            Thread.sleep(POLL)
+        }
         dragFrom(bounds)
         finishPlacing() // Closes the frame.
     }
@@ -389,6 +389,12 @@ class AcceptanceTest {
     }
 
     private fun find(selector: BySelector): UiObject2 {
+        val found = findOrNull(selector)
+        assertNotNull("Not on the screen: $selector", found)
+        return found!!
+    }
+
+    private fun findOrNull(selector: BySelector): UiObject2? {
         val end = System.currentTimeMillis() + TIMEOUT
         var found: UiObject2?
         do {
@@ -396,8 +402,7 @@ class AcceptanceTest {
             found = device.wait(Until.findObject(selector), SHORT)
             if (found == null) forgetTheScreen()
         } while (found == null && System.currentTimeMillis() < end)
-        assertNotNull("Not on the screen: $selector", found)
-        return found!!
+        return found
     }
 
     /**
@@ -416,6 +421,29 @@ class AcceptanceTest {
     private fun assertOpens(screen: BySelector) {
         find(screen)
         assertTrue("The screen closed again: $screen", staysOpen(screen))
+    }
+
+    /**
+     * The screen belongs to Google Play services. It closes when they end their own process, which happened after
+     * a language change, or when the Play Store updates them. Only then, open it again.
+     */
+    private fun assertOpensSystemUpdate(
+        screen: BySelector = By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"),
+        open: () -> Unit,
+    ) {
+        repeat(2) {
+            open()
+            if (findOrNull(screen) != null && staysOpen(screen)) return
+            val log = device.executeShellCommand("logcat -d -s ActivityTaskManager")
+            val closedByAndroid = log.lines().any {
+                "PackageUpdateActivity" in it || ("Force removing" in it && "$GOOGLE_PLAY_SERVICES/" in it)
+            }
+            assertTrue("The screen did not open and stay: $screen", closedByAndroid)
+            device.pressHome()
+            device.waitForIdle()
+        }
+        open()
+        assertOpens(screen)
     }
 
     private fun staysOpen(screen: BySelector): Boolean {
