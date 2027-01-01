@@ -1,0 +1,45 @@
+name: Probe (never merge)
+on:
+  push:
+    branches: [claude/project-thread-941auf]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 75py/Android-TemporaryBrightness
+          ref: 09079de1bcb0d6277b1c5f67aed3414b691c9307
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fail a stuck test with its stack trace
+        run: |
+          f=acceptance/src/main/java/com/nagopy/android/temporarybrightness/acceptance/AcceptanceTest.kt
+          sed -i 's/^    val testName = TestName()/&\n\n    @get:Rule\n    val stuck: org.junit.rules.Timeout = org.junit.rules.Timeout.builder().withTimeout(150, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build()/' $f
+          git diff
+      - uses: 75py/android-acceptance/emulator@90760a6dd5506d4420a266303ac5c6c0400625ec
+        with:
+          android-api: '24'
+          run: |
+            ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain -q
+            for i in 1 2 3 4 5; do
+              echo "ROUND $i $(date +%T)"
+              adb logcat -c || true
+              if timeout 420 ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain -x lint -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.temporarybrightness.acceptance.OldestAndroid > gradle.txt 2>&1; then echo "ROUND $i OK $(date +%T)"; else
+                echo "ROUND $i BAD $? $(date +%T)"
+                grep -v '^> Task' gradle.txt | tail -70
+                echo "--- device"; timeout 20 adb devices; timeout 20 adb shell ps | grep -E 'nagopy|system_server|uiautom| sh|cmd|dumpsys' || true
+                echo "--- logcat"; timeout 20 adb logcat -d | grep -vE 'GoogleHttp|GmsClient|Volley' | tail -150 || true
+              fi
+            done
