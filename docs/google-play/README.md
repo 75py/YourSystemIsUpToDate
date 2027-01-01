@@ -2,25 +2,19 @@
 
 ```text
 README.md            This file: release steps and capture setup
-listing.md           Current store listing text, screenshot order and alt text
-screenshots/
+listing.md           Screenshot order and alt text
+../../metadata/      What the store shows now
   ja-JP/
-    01-android-details.png
-    02-play-shortcut.png
-    03-system-update.png
-    04-widget-picker.png
+    title.txt, short_description.txt, full_description.txt
+    images/featureGraphic.png
+    images/phoneScreenshots/1.png ... 4.png
+    changelogs/      Release notes, one file per versionCode
   en-US/
-    ...
-feature-graphic/
-  ja-JP.png
-  en-US.png
+    ...              The same, and images/icon.png
 ```
 
-`listing.md`, `screenshots/` and `feature-graphic/` hold only what the store
-shows now. Edit them in place when the listing changes; earlier versions are in
-the git history. Release notes are kept per release in
-[`metadata/`](../../metadata). Use Play Console locale codes for language
-directories and the numeric prefix as the upload order.
+`metadata/` is in the layout of fastlane. Edit the texts and images in place when the listing changes, not in
+Play Console; earlier versions are in the git history.
 
 ## Releasing
 
@@ -28,8 +22,8 @@ directories and the numeric prefix as the upload order.
    version to `metadata/ja-JP/changelogs/<versionCode>.txt` and
    `metadata/en-US/changelogs/<versionCode>.txt`. Each is limited to 500 Unicode
    characters. They are sent to Google Play with the release.
-2. If `listing.md` or the images changed since the last release, update the
-   store listing. Store listing changes are shared across tracks, so publish
+2. If the texts or images in `metadata/` changed since the last release, send them
+   to the store listing. Store listing changes are shared across tracks, so publish
    them with the production release.
 3. Verify Google Play update navigation on a supported, Google Play-enabled
    device using the [release checks](../../README.md#development-and-verification).

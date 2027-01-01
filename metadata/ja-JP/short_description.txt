@@ -1,0 +1,1 @@
+Androidバージョンを表示し、OSとGoogle Playのシステム更新画面へ
