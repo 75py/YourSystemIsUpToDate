@@ -187,7 +187,7 @@ class AcceptanceTest {
     /** Some devices have no such screen. Then the app opens the device information and says why. */
     @Test
     fun iconOpensDeviceInformationWithoutAnUpdateScreen() {
-        // Without Google Play services, a cleared launcher can take over 20 seconds to show its icons, so let it load first.
+        // Let the cleared launcher show its icons first. Stopping Google Play services could slow it down.
         appIcon()
         device.executeShellCommand("pm disable-user --user 0 $GOOGLE_PLAY_SERVICES")
         val icon = appIcon()
@@ -214,10 +214,11 @@ class AcceptanceTest {
     private fun appIcon(): UiObject2 {
         val icon = By.text("System Update Shortcut").clickable(true)
         // Right after it was cleared, the launcher may ignore the first swipe.
-        repeat(3) {
+        repeat(5) {
             device.pressHome()
             if (!device.wait(Until.hasObject(By.text("Gmail")), 2 * TIMEOUT)) {
-                // Once, the cleared launcher stayed empty. Stopping it too early only makes it start over.
+                // The cleared launcher can stay empty, mostly in the first test after the emulator started.
+                // Stopping it too early only makes it start over.
                 device.executeShellCommand("am force-stop $LAUNCHER")
                 return@repeat
             }
