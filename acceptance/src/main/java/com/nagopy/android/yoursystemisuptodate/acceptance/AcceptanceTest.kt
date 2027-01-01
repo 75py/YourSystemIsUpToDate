@@ -50,6 +50,7 @@ class AcceptanceTest {
             device.dumpWindowHierarchy(output("screen.xml"))
             output("log.txt").writeText(
                 device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime") +
+                    device.executeShellCommand("logcat -b events -d -s am_proc_start am_proc_died am_kill") +
                     device.executeShellCommand("dumpsys activity activities").lines().filter { "ResumedActivity" in it }.joinToString("\n", "\n") +
                     device.executeShellCommand("dumpsys package com.android.vending").lines()
                         .filter { "MODULE_UPDATE" in it || "versionName" in it }.joinToString("\n", "\n") +
@@ -436,18 +437,31 @@ class AcceptanceTest {
         open: () -> Unit,
     ) {
         repeat(2) {
+            device.executeShellCommand("logcat -b events -c")
             open()
             if (findOrNull(screen) != null && staysOpen(screen)) return
             val log = device.executeShellCommand("logcat -d -s ActivityTaskManager")
             val closedByAndroid = log.lines().any {
                 "PackageUpdateActivity" in it || ("Force removing" in it && "$GOOGLE_PLAY_SERVICES/" in it)
             }
-            assertTrue("The screen did not open and stay: $screen", closedByAndroid)
+            assertTrue("The screen did not open and stay: $screen", closedByAndroid || processOfSystemUpdateDied())
             device.pressHome()
             device.waitForIdle()
         }
         open()
         assertOpens(screen)
+    }
+
+    /**
+     * On Android 17, the screen twice never came and "Force removing" was not in the log. The event log names
+     * every process that ended: "am_proc_died: [user,pid,process,...]".
+     */
+    private fun processOfSystemUpdateDied(): Boolean {
+        val activity = device.executeShellCommand(
+            "cmd package resolve-activity -a android.settings.SYSTEM_UPDATE_SETTINGS $GOOGLE_PLAY_SERVICES",
+        )
+        val process = Regex("processName=(\\S+)").find(activity)?.groupValues?.get(1) ?: GOOGLE_PLAY_SERVICES
+        return ",$process," in device.executeShellCommand("logcat -b events -d -s am_proc_died")
     }
 
     private fun staysOpen(screen: BySelector): Boolean {
