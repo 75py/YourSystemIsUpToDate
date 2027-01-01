@@ -6,40 +6,54 @@ permissions:
   contents: read
 jobs:
   probe:
+    name: ${{ matrix.arm }} ${{ matrix.n }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    continue-on-error: true
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4]
+        arm: [base, memory2048, cores1]
+        n: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 75py/Android-TemporaryBrightness
           ref: 09079de1bcb0d6277b1c5f67aed3414b691c9307
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 75py/android-acceptance
+          ref: 90760a6dd5506d4420a266303ac5c6c0400625ec
+          path: tools
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - name: Fail a stuck test with its stack trace
+      - name: Change one thing
         run: |
-          f=acceptance/src/main/java/com/nagopy/android/temporarybrightness/acceptance/AcceptanceTest.kt
-          sed -i 's/^    val testName = TestName()/&\n\n    @get:Rule\n    val stuck: org.junit.rules.Timeout = org.junit.rules.Timeout.builder().withTimeout(150, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build()/' $f
-          git diff
-      - uses: 75py/android-acceptance/emulator@90760a6dd5506d4420a266303ac5c6c0400625ec
-        with:
-          android-api: '24'
-          run: |
-            ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain -q
-            for i in 1 2 3 4 5; do
-              echo "ROUND $i $(date +%T)"
-              adb logcat -c || true
-              if timeout 420 ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain -x lint -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.temporarybrightness.acceptance.OldestAndroid > gradle.txt 2>&1; then echo "ROUND $i OK $(date +%T)"; else
-                echo "ROUND $i BAD $? $(date +%T)"
-                grep -v '^> Task' gradle.txt | tail -70
-                echo "--- device"; timeout 20 adb devices; timeout 20 adb shell ps | grep -E 'nagopy|system_server|uiautom| sh|cmd|dumpsys' || true
-                echo "--- logcat"; timeout 20 adb logcat -d | grep -vE 'GoogleHttp|GmsClient|Volley' | tail -150 || true
-              fi
-            done
+          s=tools/scripts/run-on-emulator.sh
+          sed -i 's/-no-boot-anim/-show-kernel -no-boot-anim/' $s
+          case ${{ matrix.arm }} in
+            memory2048) sed -i 's/-memory 4096/-memory 2048/' $s ;;
+            cores1) sed -i 's/abi=x86; cores=2/abi=x86; cores=1/' $s ;;
+          esac
+          git -C tools diff
+          cat > round.sh <<'R'
+          ./gradlew :app:assembleAcceptance :acceptance:assembleAcceptance --console=plain -q
+          timeout 20 adb shell cat /proc/meminfo | grep -E 'MemTotal|LowTotal|LowFree|HighTotal'
+          timeout 20 adb shell uname -a
+          if timeout 300 ./gradlew :acceptance:connectedAcceptanceAndroidTest --console=plain -x lint -Pandroid.testInstrumentationRunnerArguments.annotation=com.nagopy.android.temporarybrightness.acceptance.OldestAndroid > gradle.txt 2>&1; then echo "ROUND OK"; else
+            echo "ROUND BAD"
+            grep -v '^> Task' gradle.txt | tail -20
+            echo "--- does a shell answer?"; timeout 20 adb shell echo yes || echo no
+            echo "--- qemu"; top -b -n 2 -d 3 -H | grep -iE 'qemu|CPU' | tail -12
+            echo "--- console"; (echo "auth $(cat ~/.emulator_console_auth_token)"; echo "avd status"; echo "power display"; echo quit; sleep 2) | timeout 10 nc 127.0.0.1 5554 || true
+          fi
+          timeout 20 adb shell dmesg | tail -5 || true
+          echo "--- emulator"; grep -aiE 'page allocation|order:|oom|lowmem|pipe|adbd|hung|blocked|BUG|panic|lockup|rcu|stall' emulator.log | tail -60
+          echo "--- last"; tail -40 emulator.log
+          R
+      - run: bash tools/scripts/run-on-emulator.sh bash round.sh
+        env:
+          ANDROID_API: '24'
