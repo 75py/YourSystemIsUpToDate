@@ -12,13 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [base, memory2048, cores1]
-        n: [1, 2, 3, 4, 5, 6]
+        arm: [fixed]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 75py/Android-TemporaryBrightness
-          ref: 09079de1bcb0d6277b1c5f67aed3414b691c9307
+          ref: 4780c9af0ba117df978a7097926e447bee2ff04d
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +51,7 @@ jobs:
             echo "--- console"; (echo "auth $(cat ~/.emulator_console_auth_token)"; echo "avd status"; echo "power display"; echo quit; sleep 2) | timeout 10 nc 127.0.0.1 5554 || true
           fi
           timeout 20 adb shell dmesg | tail -5 || true
+          echo "SUSPENDS $(grep -ac 'Suspending console' emulator.log)"
           echo "--- emulator"; grep -aiE 'page allocation|order:|oom|lowmem|pipe|adbd|hung|blocked|BUG|panic|lockup|rcu|stall' emulator.log | tail -60
           echo "--- last"; tail -40 emulator.log
           R
