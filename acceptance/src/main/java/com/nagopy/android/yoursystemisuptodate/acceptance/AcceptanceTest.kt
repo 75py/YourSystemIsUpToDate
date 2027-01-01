@@ -242,7 +242,8 @@ class AcceptanceTest {
         if (Build.VERSION.SDK_INT >= 36) {
             tap(label)
             screenshot("picker")
-            tap(By.text("Add"))
+            // The button shows "Add", but since Android 17 it only has this description.
+            tap(By.desc("Add $name widget"))
             finishPlacing()
             return
         }
