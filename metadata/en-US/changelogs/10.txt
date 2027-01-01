@@ -1,0 +1,3 @@
+• The “Android version” widget now shows the patch date and the build number in its default size too, for example on the Android 17 home screen.
+• Fixed the version and the build number ending in “…” in small widgets and in Japanese.
+• When you change the device language, screen readers now read the widgets in the new language.

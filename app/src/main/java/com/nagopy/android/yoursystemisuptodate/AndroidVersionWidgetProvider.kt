@@ -12,6 +12,12 @@ import android.view.View
 import android.widget.RemoteViews
 
 class AndroidVersionWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        // Android translates the labels by itself, but not the description that is read out.
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED) refreshAllWidgets(context)
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -59,6 +65,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
             data: AndroidVersionWidgetData,
             tapIntent: PendingIntent,
         ): RemoteViews {
+            val tallHeight = tallWidgetHeightDp(context.resources.configuration.fontScale)
             val viewsBySize = linkedMapOf(
                 SizeF(MIN_WIDGET_WIDTH_DP, MIN_WIDGET_HEIGHT_DP) to createRemoteViews(
                     context,
@@ -66,7 +73,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                     data,
                     tapIntent,
                 ),
-                SizeF(MIN_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
+                SizeF(MIN_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
                     context,
                     AndroidVersionWidgetLayout.NARROW_TALL,
                     data,
@@ -84,7 +91,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                     data,
                     tapIntent,
                 ),
-                SizeF(STANDARD_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
+                SizeF(STANDARD_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
                     context,
                     AndroidVersionWidgetLayout.STANDARD_TALL,
                     data,
@@ -102,7 +109,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                     data,
                     tapIntent,
                 ),
-                SizeF(TWO_COLUMN_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
+                SizeF(TWO_COLUMN_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
                     context,
                     AndroidVersionWidgetLayout.STANDARD_TALL,
                     data,
@@ -120,7 +127,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                     data,
                     tapIntent,
                 ),
-                SizeF(LARGE_WIDGET_WIDTH_DP, TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
+                SizeF(LARGE_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
                     context,
                     AndroidVersionWidgetLayout.LARGE,
                     data,

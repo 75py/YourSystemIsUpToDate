@@ -134,6 +134,8 @@ class AcceptanceTest {
     fun androidVersionWidgetOpensSystemUpdate() {
         placeWidget("Android version")
         find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
+        // The default size is one row, and a row may be too low on the emulator with the oldest Android.
+        if (Build.VERSION.SDK_INT >= 36) find(By.descContains("Security patch ${Build.VERSION.SECURITY_PATCH}. Build ${Build.ID}. "))
         screenshot("placed")
         assertOpensSystemUpdate { tap(ANDROID_WIDGET) }
         screenshot("widget-tapped")
@@ -169,7 +171,6 @@ class AcceptanceTest {
     @Test
     fun widgetStaysWhenTheDeviceChanges() {
         placeWidget("Android version")
-        // The smallest size may have no room for the words that change with the language.
         widenAndroidWidget()
         unfold()
         find(ANDROID_WIDGET)
@@ -177,6 +178,8 @@ class AcceptanceTest {
         fold()
         setLanguage("ja-JP")
         find(By.text("パッチ"))
+        // What is read out follows the language too, before the app is opened again.
+        find(By.descContains("システム アップデート設定を開きます"))
         screenshot("japanese")
         assertOpensSystemUpdate(By.pkg(GOOGLE_PLAY_SERVICES)) { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
         goHome()
@@ -258,7 +261,7 @@ class AcceptanceTest {
         resizeAndroidWidget { small ->
             device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
         }
-        find(By.descContains("Build ${Build.ID}. "))
+        find(By.descContains("API level ${Build.VERSION.SDK_INT}. "))
     }
 
     /** Drags an edge of the frame that a long press shows. Since Android 17, the test cannot see the widget meanwhile. */

@@ -9,6 +9,12 @@ import android.content.Intent
 import android.widget.RemoteViews
 
 class GooglePlayUpdateWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        // The description that is read out and "Unavailable" do not follow the language by themselves.
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED) refreshAllWidgets(context)
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         updateWidgets(context, manager, ids)
     }

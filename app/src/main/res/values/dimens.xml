@@ -1,3 +1,5 @@
 <resources>
     <dimen name="widget_corner_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <!-- In sp, like the text in it. TextView needs a fixed height to shrink its text. -->
+    <dimen name="widget_metadata_height">17sp</dimen>
 </resources>
