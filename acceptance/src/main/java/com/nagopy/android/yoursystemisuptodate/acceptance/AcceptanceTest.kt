@@ -3,6 +3,7 @@ package com.nagopy.android.yoursystemisuptodate.acceptance
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
@@ -153,28 +154,25 @@ class AcceptanceTest {
     @Test
     fun largerWidgetShowsMore() {
         placeWidget("Android version")
-        find(ANDROID_WIDGET).longClick()
-        // Drag the right edge of the frame, and then the bottom edge.
-        val small = find(ANDROID_WIDGET).visibleBounds
-        device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
-        find(By.descContains("Build ${Build.ID}. "))
+        widenAndroidWidget()
         screenshot("wide")
-        val wide = find(ANDROID_WIDGET).visibleBounds
-        device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
+        resizeAndroidWidget { wide ->
+            device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
+        }
         find(
             By.desc(
                 "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
                     "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings",
             ),
         )
-        device.pressHome()
         screenshot("large")
     }
 
     @Test
     fun widgetStaysWhenTheDeviceChanges() {
         placeWidget("Android version")
-        find(ANDROID_WIDGET)
+        // The smallest size may have no room for the words that change with the language.
+        widenAndroidWidget()
         unfold()
         find(ANDROID_WIDGET)
         screenshot("unfolded")
@@ -257,6 +255,23 @@ class AcceptanceTest {
             showInOlderPicker(label)
             dragFromOlderPicker(label)
         }
+    }
+
+    private fun widenAndroidWidget() {
+        resizeAndroidWidget { small ->
+            device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
+        }
+        find(By.descContains("Build ${Build.ID}. "))
+    }
+
+    /** Drags an edge of the frame that a long press shows. Since Android 17, the test cannot see the widget meanwhile. */
+    private fun resizeAndroidWidget(dragFrom: (Rect) -> Unit) {
+        val widget = find(ANDROID_WIDGET)
+        val bounds = widget.visibleBounds
+        widget.longClick()
+        find(By.text("Remove"))
+        dragFrom(bounds)
+        finishPlacing() // Closes the frame.
     }
 
     private fun openWidgetPicker() {
