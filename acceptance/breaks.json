@@ -176,15 +176,15 @@
  },
  {
   "id": "default-size-shows-the-version-only",
-  "what": "標準サイズのウィジェットに、パッチの日付とビルド番号が出ない",
+  "what": "1段が100dpより低い画面で、標準サイズのウィジェットにバージョンしか出ない(1.4.4の不具合)",
   "expect": [
-   "androidVersionWidgetOpensSystemUpdate"
+   "defaultSizeShowsTheSameOnOtherDisplays"
   ],
   "edits": [
    [
     "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetLayout.kt",
-    "Float = 100f * ",
-    "Float = 110f * "
+    "LOW_LAYOUT_HEIGHT_DP = 72f",
+    "LOW_LAYOUT_HEIGHT_DP = 100f"
    ]
   ]
  }

@@ -75,27 +75,29 @@ class AndroidVersionWidgetDataTest {
             selectAndroidVersionWidgetContent(data, AndroidVersionWidgetLayout.NARROW_EXTRA_TALL),
         )
 
-        val fullMetadata = AndroidVersionWidgetContent(
-            version = "17",
-            securityPatch = "2026-08-05",
-            buildId = "BP2A.260805.001",
-        )
-        assertEquals(
-            fullMetadata,
-            selectAndroidVersionWidgetContent(data, AndroidVersionWidgetLayout.STANDARD_TALL),
-        )
-        assertEquals(
-            fullMetadata,
-            selectAndroidVersionWidgetContent(data, AndroidVersionWidgetLayout.WIDE_SHORT),
-        )
         assertEquals(
             AndroidVersionWidgetContent(
                 version = "17",
                 securityPatch = "2026-08-05",
                 buildId = "BP2A.260805.001",
-                apiLevel = 37,
             ),
-            selectAndroidVersionWidgetContent(data, AndroidVersionWidgetLayout.LARGE),
+            selectAndroidVersionWidgetContent(data, AndroidVersionWidgetLayout.WIDE_SHORT),
         )
+        for (layout in listOf(
+            AndroidVersionWidgetLayout.STANDARD_LOW,
+            AndroidVersionWidgetLayout.STANDARD_TALL,
+            AndroidVersionWidgetLayout.WIDE_LOW,
+            AndroidVersionWidgetLayout.LARGE,
+        )) {
+            assertEquals(
+                AndroidVersionWidgetContent(
+                    version = "17",
+                    securityPatch = "2026-08-05",
+                    buildId = "BP2A.260805.001",
+                    apiLevel = 37,
+                ),
+                selectAndroidVersionWidgetContent(data, layout),
+            )
+        }
     }
 }

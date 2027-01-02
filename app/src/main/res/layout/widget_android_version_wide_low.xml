@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Like the low layout, with the details beside the version. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/AndroidVersionWidget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:clickable="true"
+    android:contentDescription="@string/widget_initial_content_description"
+    android:focusable="true"
+    android:importantForAccessibility="yes"
+    android:orientation="horizontal"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="4"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_android_label"
+            style="@style/AndroidVersionWidgetText.Label.Flexible"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="3"
+            android:gravity="bottom"
+            android:text="@string/widget_android_label" />
+
+        <TextView
+            android:id="@+id/widget_version"
+            style="@style/AndroidVersionWidgetText.Value.Flexible"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="5"
+            android:gravity="top" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_metadata"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="7dp"
+        android:layout_marginVertical="8dp"
+        android:layout_weight="6"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical">
+
+        <RelativeLayout
+            android:id="@+id/widget_security_patch_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="16"
+            android:importantForAccessibility="noHideDescendants">
+
+            <TextView
+                android:id="@+id/widget_security_patch_label"
+                style="@style/AndroidVersionWidgetText.Label.Metadata"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="@string/widget_security_patch_compact_label" />
+
+            <TextView
+                android:id="@+id/widget_security_patch"
+                style="@style/AndroidVersionWidgetText.Value.Metadata"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_toEndOf="@id/widget_security_patch_label"
+                android:fontFamily="sans-serif-condensed"
+                android:textStyle="bold" />
+
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/widget_build_id_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="16"
+            android:importantForAccessibility="noHideDescendants">
+
+            <TextView
+                android:id="@+id/widget_build_id_label"
+                style="@style/AndroidVersionWidgetText.Label.Metadata"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="@string/widget_build_id_label" />
+
+            <TextView
+                android:id="@+id/widget_build_id"
+                style="@style/AndroidVersionWidgetText.Value.Metadata"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_toEndOf="@id/widget_build_id_label" />
+
+        </RelativeLayout>
+
+        <RelativeLayout
+            android:id="@+id/widget_api_level_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="16"
+            android:importantForAccessibility="noHideDescendants">
+
+            <TextView
+                android:id="@+id/widget_api_level_label"
+                style="@style/AndroidVersionWidgetText.Label.Metadata"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="@string/widget_api_level_label" />
+
+            <TextView
+                android:id="@+id/widget_api_level"
+                style="@style/AndroidVersionWidgetText.Value.Metadata"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:layout_toEndOf="@id/widget_api_level_label" />
+
+        </RelativeLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

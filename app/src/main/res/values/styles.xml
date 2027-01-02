@@ -31,6 +31,33 @@
         <item name="android:autoSizeStepGranularity">0.5dp</item>
     </style>
 
+    <!-- For the low layouts, where every line gets a share of the height. The labels have
+         sizes in dp: with large text, they would take the width that the values need. -->
+    <style name="AndroidVersionWidgetText.Label.Metadata">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">13dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">6dp</item>
+        <item name="android:autoSizeMaxTextSize">13dp</item>
+        <item name="android:autoSizeStepGranularity">0.5dp</item>
+    </style>
+
+    <style name="AndroidVersionWidgetText.Label.Flexible">
+        <item name="android:textSize">16dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">6dp</item>
+        <item name="android:autoSizeMaxTextSize">16dp</item>
+        <item name="android:autoSizeStepGranularity">0.5dp</item>
+    </style>
+
+    <style name="AndroidVersionWidgetText.Value.Flexible">
+        <item name="android:textSize">43sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">6dp</item>
+        <item name="android:autoSizeMaxTextSize">43sp</item>
+        <item name="android:autoSizeStepGranularity">0.5dp</item>
+    </style>
+
     <!-- The short layout and its picker preview also share their sizes and spacing, so
          those live in these styles rather than in either layout. In a narrow widget, both
          texts shrink together: their weights are their widths at full size. -->
