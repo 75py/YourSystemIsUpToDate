@@ -103,7 +103,8 @@ branch, and [CHECKLIST.md](update/CHECKLIST.md) (in Japanese) lists what should 
 Both versions are built from source and signed with **the same test key**. The files that Google Play
 delivers, and an update with the real key, are not tested here.
 
-After a new version is published, raise `update-from` in the workflow to its tag. If you save something
+The published version is the newest [release](https://github.com/75py/YourSystemIsUpToDate/releases) that is
+not a prerelease. A build for testers is a prerelease until Google Play publishes it. If you save something
 new, add it to these tests and to CHECKLIST.md in the same pull request.
 
 ## Development and verification
