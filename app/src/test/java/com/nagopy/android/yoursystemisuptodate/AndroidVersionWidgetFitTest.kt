@@ -62,7 +62,7 @@ class AndroidVersionWidgetFitTest {
             val layouts = androidVersionWidgetLayouts(scale)
             assertTrue("Android allows 16 sizes", layouts.size <= 16)
             for (width in 150..400 step 10) {
-                for (height in LOW_LAYOUT_HEIGHT_DP.toInt()..240 step 4) {
+                for (height in LOWEST_ROW_DP..240 step 4) {
                     val layout = chooseLikeTheHomeScreen(layouts, width, height)
                     if (layout !in WITH_ALL_DETAILS) wrong += "$scale ${width}x$height: $layout"
                     // Drawing is slow, so only what one row can be.
@@ -115,6 +115,9 @@ class AndroidVersionWidgetFitTest {
     }
 
     private companion object {
+        /** Not the constant of the app: raising that one must fail here. */
+        const val LOWEST_ROW_DP = 72
+
         val WITH_ALL_DETAILS = setOf(
             AndroidVersionWidgetLayout.STANDARD_LOW,
             AndroidVersionWidgetLayout.STANDARD_TALL,
