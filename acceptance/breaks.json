@@ -15,6 +15,22 @@
   ]
  },
  {
+  "id": "opens-another-google-screen",
+  "what": "更新画面ではなく、Google Play開発者サービスのほかの画面を開く",
+  "expect": [
+   "iconOpensSystemUpdate",
+   "androidVersionWidgetOpensSystemUpdate",
+   "widgetStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "intent.component = findSettingsActivity(intent) ?: return false",
+    "intent.action = \"com.google.android.gms.settings.ADS_PRIVACY\""
+   ]
+  ]
+ },
+ {
   "id": "play-fails-silently",
   "what": "Play updateの画面がないとき、何も知らせない",
   "expect": [

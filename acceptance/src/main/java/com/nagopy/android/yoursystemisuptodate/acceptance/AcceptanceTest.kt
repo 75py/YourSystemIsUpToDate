@@ -184,6 +184,10 @@ class AcceptanceTest {
         find(By.descContains("システム アップデート設定を開きます"))
         screenshot("japanese")
         assertOpensSystemUpdate(By.pkg(GOOGLE_PLAY_SERVICES)) { tap(By.descContains("Android ${Build.VERSION.RELEASE}")) }
+        // Its words are in Japanese now, so look at its name. Google Play services have many other screens.
+        val open = device.executeShellCommand("dumpsys activity activities").lines().filter { "ResumedActivity" in it }
+        assertTrue("Another screen: $open", open.any { "$GOOGLE_PLAY_SERVICES/" in it && "SystemUpdate" in it })
+        screenshot("japanese-system-update")
         goHome()
         find(By.descContains("システム アップデート設定を開きます"))
         screenshot("japanese-after-a-tap")
@@ -431,24 +435,24 @@ class AcceptanceTest {
 
     /**
      * The screen belongs to Google Play services. It closes when they end their own process, which happened after
-     * a language change, or when the Play Store updates them. Only then, open it again.
+     * a language change, or when the Play Store updates them. Only then, open it again, and only once.
+     * The page with the results says so.
      */
     private fun assertOpensSystemUpdate(
         screen: BySelector = By.pkg(GOOGLE_PLAY_SERVICES).text("Check for update"),
         open: () -> Unit,
     ) {
-        repeat(2) {
-            device.executeShellCommand("logcat -b events -c")
-            open()
-            if (findOrNull(screen) != null && staysOpen(screen)) return
-            val log = device.executeShellCommand("logcat -d -s ActivityTaskManager")
-            val closedByAndroid = log.lines().any {
-                "PackageUpdateActivity" in it || ("Force removing" in it && "$GOOGLE_PLAY_SERVICES/" in it)
-            }
-            assertTrue("The screen did not open and stay: $screen", closedByAndroid || processOfSystemUpdateDied())
-            device.pressHome()
-            device.waitForIdle()
+        device.executeShellCommand("logcat -b events -c")
+        open()
+        if (findOrNull(screen) != null && staysOpen(screen)) return
+        val log = device.executeShellCommand("logcat -d -s ActivityTaskManager")
+        val closedByAndroid = log.lines().any {
+            "PackageUpdateActivity" in it || ("Force removing" in it && "$GOOGLE_PLAY_SERVICES/" in it)
         }
+        assertTrue("The screen did not open and stay: $screen", closedByAndroid || processOfSystemUpdateDied())
+        output("retries.txt").appendText("The system update screen closed when Google Play services ended, and was opened again\n")
+        device.pressHome()
+        device.waitForIdle()
         open()
         assertOpens(screen)
     }
