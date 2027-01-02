@@ -45,15 +45,17 @@ internal fun selectAndroidVersionWidgetContent(
         apiLevel = data.apiLevel,
     )
 
-    AndroidVersionWidgetLayout.STANDARD_TALL,
-    AndroidVersionWidgetLayout.WIDE_SHORT,
-    -> AndroidVersionWidgetContent(
+    AndroidVersionWidgetLayout.WIDE_SHORT -> AndroidVersionWidgetContent(
         version = data.version,
         securityPatch = data.securityPatch,
         buildId = data.buildId,
     )
 
-    AndroidVersionWidgetLayout.LARGE -> AndroidVersionWidgetContent(
+    AndroidVersionWidgetLayout.STANDARD_LOW,
+    AndroidVersionWidgetLayout.STANDARD_TALL,
+    AndroidVersionWidgetLayout.WIDE_LOW,
+    AndroidVersionWidgetLayout.LARGE,
+    -> AndroidVersionWidgetContent(
         version = data.version,
         securityPatch = data.securityPatch,
         buildId = data.buildId,

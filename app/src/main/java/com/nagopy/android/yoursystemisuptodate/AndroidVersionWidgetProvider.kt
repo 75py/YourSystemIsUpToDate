@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 
@@ -65,81 +64,8 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
             data: AndroidVersionWidgetData,
             tapIntent: PendingIntent,
         ): RemoteViews {
-            val tallHeight = tallWidgetHeightDp(context.resources.configuration.fontScale)
-            val viewsBySize = linkedMapOf(
-                SizeF(MIN_WIDGET_WIDTH_DP, MIN_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.COMPACT,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(MIN_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.NARROW_TALL,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(MIN_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.NARROW_EXTRA_TALL,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(STANDARD_WIDGET_WIDTH_DP, MIN_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.STANDARD_SHORT,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(STANDARD_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.STANDARD_TALL,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(STANDARD_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.STANDARD_TALL,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(TWO_COLUMN_WIDGET_WIDTH_DP, MIN_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.STANDARD_SHORT,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(TWO_COLUMN_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.STANDARD_TALL,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(TWO_COLUMN_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.STANDARD_TALL,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(WIDE_WIDGET_WIDTH_DP, MIN_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.WIDE_SHORT,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(LARGE_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.LARGE,
-                    data,
-                    tapIntent,
-                ),
-                SizeF(LARGE_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(
-                    context,
-                    AndroidVersionWidgetLayout.LARGE,
-                    data,
-                    tapIntent,
-                ),
-            )
+            val viewsBySize = androidVersionWidgetLayouts(context.resources.configuration.fontScale)
+                .mapValues { (_, layout) -> createRemoteViews(context, layout, data, tapIntent) }
             return RemoteViews(viewsBySize)
         }
 
@@ -159,7 +85,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
             setOnClickPendingIntent(android.R.id.background, tapIntent)
         }
 
-        private val AndroidVersionWidgetLayout.layoutResource: Int
+        internal val AndroidVersionWidgetLayout.layoutResource: Int
             get() = when (this) {
                 AndroidVersionWidgetLayout.COMPACT -> R.layout.widget_android_version_compact
                 AndroidVersionWidgetLayout.NARROW_TALL -> {
@@ -171,10 +97,14 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                 AndroidVersionWidgetLayout.STANDARD_SHORT -> {
                     R.layout.widget_android_version_standard_short
                 }
+                AndroidVersionWidgetLayout.STANDARD_LOW -> {
+                    R.layout.widget_android_version_standard_low
+                }
                 AndroidVersionWidgetLayout.STANDARD_TALL -> {
                     R.layout.widget_android_version_standard_tall
                 }
                 AndroidVersionWidgetLayout.WIDE_SHORT -> R.layout.widget_android_version_wide_short
+                AndroidVersionWidgetLayout.WIDE_LOW -> R.layout.widget_android_version_wide_low
                 AndroidVersionWidgetLayout.LARGE -> R.layout.widget_android_version_large
             }
 
@@ -211,9 +141,7 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                     )
                 }
 
-                AndroidVersionWidgetLayout.STANDARD_TALL,
-                AndroidVersionWidgetLayout.WIDE_SHORT,
-                -> {
+                AndroidVersionWidgetLayout.WIDE_SHORT -> {
                     setMetadataContainerVisibility(
                         content.securityPatch != null || content.buildId != null,
                     )
@@ -229,7 +157,11 @@ class AndroidVersionWidgetProvider : AppWidgetProvider() {
                     )
                 }
 
-                AndroidVersionWidgetLayout.LARGE -> {
+                AndroidVersionWidgetLayout.STANDARD_LOW,
+                AndroidVersionWidgetLayout.STANDARD_TALL,
+                AndroidVersionWidgetLayout.WIDE_LOW,
+                AndroidVersionWidgetLayout.LARGE,
+                -> {
                     setMetadataContainerVisibility(
                         content.securityPatch != null ||
                             content.buildId != null ||
