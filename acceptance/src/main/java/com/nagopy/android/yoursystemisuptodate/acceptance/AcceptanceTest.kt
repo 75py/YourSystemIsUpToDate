@@ -19,11 +19,12 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
 import java.net.Socket
-import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestName
@@ -49,13 +50,20 @@ class AcceptanceTest {
             runCatching { screenshot("failed") }
             device.dumpWindowHierarchy(output("screen.xml"))
             output("log.txt").writeText(
-                device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime") +
-                    device.executeShellCommand("logcat -b events -d -s am_proc_start am_proc_died am_kill") +
+                device.executeShellCommand("logcat -d -s StartActivity GooglePlaySystemUpdate AgeSignal ActivityTaskManager AndroidRuntime ChimeraProxyRslvr") +
+                    device.executeShellCommand("logcat -b events -d -s am_proc_start am_proc_died am_kill wm_finish_activity") +
                     device.executeShellCommand("dumpsys activity activities").lines().filter { "ResumedActivity" in it }.joinToString("\n", "\n") +
                     device.executeShellCommand("dumpsys package com.android.vending").lines()
                         .filter { "MODULE_UPDATE" in it || "versionName" in it }.joinToString("\n", "\n") +
                     device.executeShellCommand("cmd package query-activities -a android.settings.MODULE_UPDATE_SETTINGS"),
             )
+        }
+
+        /** Here and not in `@After`, which runs before [failed] and would change the screen that it keeps. */
+        override fun finished(description: Description) {
+            device.executeShellCommand("pm enable $GOOGLE_PLAY_SERVICES")
+            setLanguage("en-US")
+            fold()
         }
     }
 
@@ -65,13 +73,6 @@ class AcceptanceTest {
         device.wakeUp()
         device.executeShellCommand("pm clear $LAUNCHER")
         goHome()
-    }
-
-    @After
-    fun cleanUp() {
-        device.executeShellCommand("pm enable $GOOGLE_PLAY_SERVICES")
-        setLanguage("en-US")
-        fold()
     }
 
     private fun goHome() {
@@ -512,6 +513,34 @@ class AcceptanceTest {
     }
 
     private companion object {
+        /**
+         * On a new emulator, the Play Store soon updates Google Play services. The system update screen
+         * belongs to Google Play services, and closes when that happens while it is open. Without a
+         * network, the Play Store cannot start the update. Nothing else loses the network.
+         */
+        @BeforeClass
+        @JvmStatic
+        fun keepGooglePlayServicesAsTheyAre() {
+            // The oldest Android that the tests run on does not have the command.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+            shell("cmd connectivity set-chain3-enabled true")
+            shell("cmd connectivity set-package-networking-enabled false $PLAY_STORE")
+            val state = shell("cmd connectivity get-chain3-enabled") +
+                shell("cmd connectivity get-package-networking-enabled $PLAY_STORE")
+            assertTrue("The Play Store still has the network: $state", "chain:enabled" in state && "$PLAY_STORE:deny" in state)
+        }
+
+        @AfterClass
+        @JvmStatic
+        fun giveTheNetworkBack() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+            shell("cmd connectivity set-package-networking-enabled true $PLAY_STORE")
+            shell("cmd connectivity set-chain3-enabled false")
+        }
+
+        private fun shell(command: String): String =
+            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).executeShellCommand(command)
+
         const val PRIVACY_POLICY = "https://www.nagopy.com/privacy-policy/"
         const val APP = "com.nagopy.android.yoursystemisuptodate"
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
