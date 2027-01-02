@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.nagopy.android.yoursystemisuptodate"
+   >
+    <uses-sdk
+        android:minSdkVersion="31"
+        android:targetSdkVersion="36" />
+    <queries>
+        <intent>
+            <action
+                android:name="android.settings.SYSTEM_UPDATE_SETTINGS" />
+        </intent>
+        <intent>
+            <action
+                android:name="android.settings.DEVICE_INFO_SETTINGS" />
+        </intent>
+        <package
+            android:name="com.google.android.modulemetadata" />
+        <package
+            android:name="com.android.modulemetadata" />
+    </queries>
+    <application
+        android:theme="@ref"
+        android:label="@ref"
+        android:icon="@ref"
+        android:extractNativeLibs="false"
+        android:roundIcon="@ref"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory">
+        <activity
+            android:theme="@ref"
+            android:label="@ref"
+            android:name="com.nagopy.android.yoursystemisuptodate.StartActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.MAIN" />
+                <category
+                    android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.MAIN" />
+                <category
+                    android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@ref" />
+        </activity>
+        <activity
+            android:theme="@ref"
+            android:name="com.nagopy.android.yoursystemisuptodate.AboutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action
+                    android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category
+                    android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:label="@ref"
+            android:name="com.nagopy.android.yoursystemisuptodate.AndroidVersionWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action
+                    android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action
+                    android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@ref" />
+        </receiver>
+        <receiver
+            android:label="@ref"
+            android:name="com.nagopy.android.yoursystemisuptodate.GooglePlayUpdateWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action
+                    android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action
+                    android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@ref" />
+        </receiver>
+        <activity
+            android:theme="@ref"
+            android:name="com.google.android.play.agesignals.AgeSharingConsentWrapperActivity"
+            android:exported="false"
+            android:stateNotNeeded="true" />
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@ref" />
+        <activity
+            android:theme="@ref"
+            android:name="com.google.android.play.core.common.PlayCoreDialogWrapperActivity"
+            android:exported="false"
+            android:stateNotNeeded="true" />
+    </application>
+</manifest>

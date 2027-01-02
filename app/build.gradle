@@ -2,7 +2,17 @@ plugins {
     id 'com.android.application'
 }
 
+// Records every library that reaches the published app, also the ones that other libraries bring in.
+// A build with a library or a version that is not in gradle.lockfile fails. README.md says how to update it.
+configurations.matching { it.name == 'releaseRuntimeClasspath' }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+
 android {
+    lint {
+        // The severity of security problems.
+        lintConfig = file('lint.xml')
+    }
     compileSdk = 36
 
     defaultConfig {
@@ -44,4 +54,7 @@ dependencies {
     implementation 'com.google.android.play:age-signals:0.0.6'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'
+
+    // More security checks for Android lint, by Google. Nothing of it reaches the app.
+    lintChecks 'com.android.security.lint:lint:1.0.4'
 }
