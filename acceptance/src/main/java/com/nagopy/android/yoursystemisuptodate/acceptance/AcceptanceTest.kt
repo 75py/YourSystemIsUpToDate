@@ -137,7 +137,7 @@ class AcceptanceTest {
         placeWidget("Android version")
         find(By.descStartsWith("Android ${Build.VERSION.RELEASE}. "))
         // The default size is one row, and a row may be too low on the emulator with the oldest Android.
-        if (Build.VERSION.SDK_INT >= 36) find(By.descContains("Security patch ${Build.VERSION.SECURITY_PATCH}. Build ${Build.ID}. "))
+        if (Build.VERSION.SDK_INT >= 36) find(ALL_DETAILS)
         screenshot("placed")
         assertOpensSystemUpdate { tap(ANDROID_WIDGET) }
         screenshot("widget-tapped")
@@ -161,13 +161,45 @@ class AcceptanceTest {
         resizeAndroidWidget { wide ->
             device.swipe(wide.centerX(), wide.bottom, wide.centerX(), wide.bottom + 2 * wide.height(), 50)
         }
-        find(
-            By.desc(
-                "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
-                    "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings",
-            ),
-        )
+        find(ALL_DETAILS)
         screenshot("large")
+    }
+
+    /**
+     * One row has a different height on every display: 92dp on the inner one of this emulator, 105dp on its cover
+     * display. A real phone once showed only the version, because a row was lower there than where the tests looked.
+     */
+    @Test
+    fun defaultSizeShowsTheSameOnOtherDisplays() {
+        placeWidget("Android version")
+        unfold()
+        find(ALL_DETAILS)
+        screenshot("unfolded")
+        fold()
+        try {
+            // The cover display of a Pixel 11 Pro Fold, with the usual and with a larger display size.
+            for (density in listOf(390, 420)) {
+                device.executeShellCommand("wm size 1080x2342")
+                device.executeShellCommand("wm density $density")
+                Thread.sleep(SHORT)
+                device.executeShellCommand("pm clear $LAUNCHER") // A row keeps its height otherwise.
+                goHome()
+                placeWidget("Android version")
+                find(ALL_DETAILS)
+                screenshot("pixel-11-pro-fold-$density")
+            }
+            device.executeShellCommand("settings put system font_scale 1.3")
+            Thread.sleep(SHORT)
+            device.executeShellCommand("pm clear $LAUNCHER")
+            goHome()
+            placeWidget("Android version")
+            find(ALL_DETAILS)
+            screenshot("large-text")
+        } finally {
+            device.executeShellCommand("settings put system font_scale 1.0")
+            device.executeShellCommand("wm density reset")
+            device.executeShellCommand("wm size reset")
+        }
     }
 
     @Test
@@ -263,7 +295,6 @@ class AcceptanceTest {
         resizeAndroidWidget { small ->
             device.swipe(small.right, small.centerY(), device.displayWidth - 1, small.centerY(), 50)
         }
-        find(By.descContains("API level ${Build.VERSION.SDK_INT}. "))
     }
 
     /** Drags an edge of the frame that a long press shows. Since Android 17, the test cannot see the widget meanwhile. */
@@ -280,6 +311,8 @@ class AcceptanceTest {
         }
         dragFrom(bounds)
         finishPlacing() // Closes the frame.
+        val resized = find(ANDROID_WIDGET).visibleBounds
+        assertTrue("The widget is not larger: $bounds, $resized", resized.width() > bounds.width() || resized.height() > bounds.height())
     }
 
     private fun openWidgetPicker() {
@@ -548,6 +581,10 @@ class AcceptanceTest {
         const val PLAY_STORE = "com.android.vending"
         const val PLAY_UPDATE_PACKAGE = "com.google.android.modulemetadata"
         val ANDROID_WIDGET: BySelector = By.descContains("Opens system update settings")
+        val ALL_DETAILS: BySelector = By.desc(
+            "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
+                "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings",
+        )
         val PLAY_UPDATE_ACTIONS =
             listOf("android.settings.MODULE_UPDATE_VERSIONS", "android.settings.MODULE_UPDATE_SETTINGS")
         const val SETTINGS = "com.android.settings"
