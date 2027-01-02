@@ -1,0 +1,60 @@
+[
+ {
+  "id": "android-widget-lost",
+  "what": "「Android version」のクラス名が変わり、置いていたウィジェットが更新すると消える",
+  "expect": [
+   "androidVersionWidgetStays"
+  ],
+  "edits": [
+   [
+    "app/src/main/AndroidManifest.xml",
+    "android:name=\".AndroidVersionWidgetProvider\"",
+    "android:name=\".VersionWidgetProvider\""
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
+    "class AndroidVersionWidgetProvider :",
+    "class VersionWidgetProvider :"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
+    "ComponentName(context, AndroidVersionWidgetProvider::",
+    "ComponentName(context, VersionWidgetProvider::"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "AndroidVersionWidgetProvider.refresh",
+    "VersionWidgetProvider.refresh"
+   ]
+  ]
+ },
+ {
+  "id": "play-widget-lost",
+  "what": "「Google Play update」のクラス名が変わり、置いていたウィジェットが更新すると消える",
+  "expect": [
+   "googlePlayWidgetStays"
+  ],
+  "edits": [
+   [
+    "app/src/main/AndroidManifest.xml",
+    "android:name=\".GooglePlayUpdateWidgetProvider\"",
+    "android:name=\".PlayWidgetProvider\""
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/GooglePlayUpdateWidgetProvider.kt",
+    "class GooglePlayUpdateWidgetProvider :",
+    "class PlayWidgetProvider :"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/GooglePlayUpdateWidgetProvider.kt",
+    "ComponentName(context, GooglePlayUpdateWidgetProvider::",
+    "ComponentName(context, PlayWidgetProvider::"
+   ],
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "GooglePlayUpdateWidgetProvider.refresh",
+    "PlayWidgetProvider.refresh"
+   ]
+  ]
+ }
+]
