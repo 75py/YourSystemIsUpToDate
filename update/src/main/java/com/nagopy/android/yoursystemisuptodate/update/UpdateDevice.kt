@@ -114,17 +114,21 @@ abstract class UpdateDevice {
     }
 
     /** Closes the device with its hinge, so that it is a phone of the usual size. */
-    private fun fold() {
+    private fun fold() = moveHinge("fold") { it < INNER_WIDTH_DP }
+
+    protected fun unfold() = moveHinge("unfold") { it >= INNER_WIDTH_DP }
+
+    private fun moveHinge(command: String, expected: (Int) -> Boolean) {
         val answer = Socket("10.0.2.2", CONSOLE_PORT).use { console ->
             console.soTimeout = TIMEOUT.toInt()
             val token = shell("cat /data/local/tmp/console-token").trim()
-            console.outputStream.write("auth $token\nfold\nquit\n".toByteArray())
+            console.outputStream.write("auth $token\n$command\nquit\n".toByteArray())
             console.inputStream.bufferedReader().readText()
         }
-        assertFalse("The emulator did not fold: $answer", "KO" in answer)
+        assertFalse("The emulator did not $command: $answer", "KO" in answer)
         val end = System.currentTimeMillis() + TIMEOUT
-        while (device.displaySizeDp.run { minOf(x, y) } >= INNER_WIDTH_DP) {
-            assertTrue("The display did not change: ${device.displaySizeDp}", System.currentTimeMillis() < end)
+        while (!expected(device.displaySizeDp.run { minOf(x, y) })) {
+            assertTrue("The display did not change after $command: ${device.displaySizeDp}", System.currentTimeMillis() < end)
             Thread.sleep(POLL)
         }
         // Closing can turn the screen off.

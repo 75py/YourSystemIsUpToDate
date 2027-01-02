@@ -101,6 +101,34 @@
 
         </RelativeLayout>
 
+        <RelativeLayout
+            android:id="@+id/widget_api_level_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="noHideDescendants">
+
+            <TextView
+                android:id="@+id/widget_api_level_label"
+                style="@style/AndroidVersionWidgetText.Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:text="@string/widget_api_level_label"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/widget_api_level"
+                style="@style/AndroidVersionWidgetText.Value.Metadata"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/widget_metadata_height"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="4dp"
+                android:layout_toEndOf="@id/widget_api_level_label" />
+
+        </RelativeLayout>
+
     </LinearLayout>
 
 </LinearLayout>

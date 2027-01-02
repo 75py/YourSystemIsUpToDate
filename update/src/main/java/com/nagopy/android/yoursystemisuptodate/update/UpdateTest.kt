@@ -38,9 +38,13 @@ class UpdateTest : UpdateDevice() {
         update()
         waitForTheUpdateOfTheWidgets()
         val after = find(ANDROID_WIDGET)
-        assertTrue("It shows ${after.contentDescription}", after.contentDescription.startsWith("Android ${Build.VERSION.RELEASE}. "))
+        // The published version may show less. Only a widget that was drawn again shows all of this.
+        assertEquals(ALL_DETAILS, after.contentDescription)
         assertEquals("The widget moved", place, after.visibleBounds)
         screenshot("after")
+        unfold()
+        assertEquals(ALL_DETAILS, find(ANDROID_WIDGET).contentDescription)
+        screenshot("unfolded")
         assertOpensSystemUpdate { tap(ANDROID_WIDGET) }
         screenshot("widget-tapped")
     }
@@ -141,6 +145,8 @@ class UpdateTest : UpdateDevice() {
         const val GOOGLE_PLAY_SERVICES = "com.google.android.gms"
         const val LAUNCHER = "com.google.android.apps.nexuslauncher"
         val ANDROID_WIDGET: BySelector = By.descContains("Opens system update settings")
+        val ALL_DETAILS = "Android ${Build.VERSION.RELEASE}. Security patch ${Build.VERSION.SECURITY_PATCH}. " +
+            "Build ${Build.ID}. API level ${Build.VERSION.SDK_INT}. Opens system update settings"
         val PLAY_WIDGET: BySelector = By.descContains("Opens Google Play system update settings")
     }
 }
