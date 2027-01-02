@@ -15,6 +15,22 @@
   ]
  },
  {
+  "id": "opens-another-google-screen",
+  "what": "更新画面ではなく、Google Play開発者サービスのほかの画面を開く",
+  "expect": [
+   "iconOpensSystemUpdate",
+   "androidVersionWidgetOpensSystemUpdate",
+   "widgetStaysWhenTheDeviceChanges"
+  ],
+  "edits": [
+   [
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/StartActivity.kt",
+    "intent.component = findSettingsActivity(intent) ?: return false",
+    "intent.action = \"com.google.android.gms.settings.ADS_PRIVACY\""
+   ]
+  ]
+ },
+ {
   "id": "play-fails-silently",
   "what": "Play updateの画面がないとき、何も知らせない",
   "expect": [
@@ -101,20 +117,20 @@
  },
  {
   "id": "large-widget-same",
-  "what": "ウィジェットを大きくしても情報が増えない",
+  "what": "ウィジェットを大きくすると、情報が減る",
   "expect": [
    "largerWidgetShowsMore"
   ],
   "edits": [
    [
-    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
-    "SizeF(LARGE_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.LARGE",
-    "SizeF(LARGE_WIDGET_WIDTH_DP, tallHeight) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.WIDE_SHORT"
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetLayout.kt",
+    "SizeF(WIDE_WIDTH_DP, tall) to AndroidVersionWidgetLayout.LARGE",
+    "SizeF(WIDE_WIDTH_DP, tall) to AndroidVersionWidgetLayout.WIDE_SHORT"
    ],
    [
-    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetProvider.kt",
-    "SizeF(LARGE_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.LARGE",
-    "SizeF(LARGE_WIDGET_WIDTH_DP, EXTRA_TALL_WIDGET_HEIGHT_DP) to createRemoteViews(\n                    context,\n                    AndroidVersionWidgetLayout.WIDE_SHORT"
+    "app/src/main/java/com/nagopy/android/yoursystemisuptodate/AndroidVersionWidgetLayout.kt",
+    "SizeF(WIDE_WIDTH_DP, EXTRA_TALL_HEIGHT_DP) to AndroidVersionWidgetLayout.LARGE",
+    "SizeF(WIDE_WIDTH_DP, EXTRA_TALL_HEIGHT_DP) to AndroidVersionWidgetLayout.WIDE_SHORT"
    ]
   ]
  },
